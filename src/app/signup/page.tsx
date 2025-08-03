@@ -25,6 +25,11 @@ import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabaseClient"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
+import { CalendarIcon } from "lucide-react"
+import { Calendar } from "@/components/ui/calendar"
+import { format } from "date-fns"
+import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters."),
@@ -33,6 +38,11 @@ const formSchema = z.object({
   role: z.enum(["student", "lecturer", "admin"], {
     required_error: "You need to select a role.",
   }),
+  // UI-only fields - not in schema, handled by local state or form.watch
+  registrationNumber: z.string().optional(),
+  dateOfBirth: z.date().optional(),
+  lecturerId: z.string().optional(),
+  adminCode: z.string().optional(),
 })
 
 export default function SignupPage() {
@@ -48,33 +58,45 @@ export default function SignupPage() {
     },
   })
 
+  // Watch for changes in the 'role' field to dynamically render UI
+  const selectedRole = form.watch("role");
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { email, password, fullName, role } = values
 
-    const { data, error } = await supabase.auth.signUp({
+    // Step 1: Sign up the user in Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           full_name: fullName,
+          // Note: avatar_url can be set here too if you have one
         },
       },
     })
 
-    if (error) {
+    if (authError) {
       toast({
         title: "Signup Failed",
-        description: error.message,
+        description: authError.message,
         variant: "destructive",
       })
       return
     }
 
-    if (data.user) {
+    if (authData.user) {
+      // Step 2: Insert the user profile, passing the user's ID to satisfy RLS
       const { error: profileError } = await supabase
         .from('profiles')
         .insert([
-          { id: data.user.id, full_name: fullName, email, role },
+          { 
+            id: authData.user.id, // This is the critical fix for RLS
+            full_name: fullName, 
+            email, 
+            role,
+            avatar_url: '' // Default empty avatar_url
+          },
         ])
       
       if (profileError) {
@@ -83,7 +105,7 @@ export default function SignupPage() {
           description: profileError.message,
           variant: "destructive",
         })
-        // Consider how to handle this case, maybe delete the user
+        // Optional: Consider deleting the auth user if profile creation fails
         // await supabase.auth.admin.deleteUser(data.user.id)
         return;
       }
@@ -93,6 +115,104 @@ export default function SignupPage() {
         description: "Please check your email to verify your account.",
       })
       router.push("/login")
+    }
+  }
+
+  const renderRoleSpecificFields = () => {
+    switch (selectedRole) {
+      case 'student':
+        return (
+          <>
+            <FormField
+              control={form.control}
+              name="registrationNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Registration Number</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., 2023-00123" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="dateOfBirth"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date of Birth</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        );
+      case 'lecturer':
+        return (
+          <FormField
+            control={form.control}
+            name="lecturerId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lecturer ID</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., LEC-456" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        );
+      case 'admin':
+        return (
+          <FormField
+            control={form.control}
+            name="adminCode"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Admin Code</FormLabel>
+                <FormControl>
+                  <Input type="password" placeholder="Enter admin code" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        );
+      default:
+        return null;
     }
   }
 
@@ -106,7 +226,7 @@ export default function SignupPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="fullName"
@@ -168,7 +288,8 @@ export default function SignupPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full">Create Account</Button>
+                {renderRoleSpecificFields()}
+                <Button type="submit" className="w-full !mt-6">Create Account</Button>
               </form>
             </Form>
              <p className="text-center text-sm text-muted-foreground mt-6">
