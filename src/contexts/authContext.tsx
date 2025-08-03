@@ -56,34 +56,52 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const fetchProfile = async (user: User) => {
+    // The owner role is determined by email and doesn't need a profile lookup.
     if (user.email === 'owner@example.com') {
       setProfile({ role: 'owner', fullName: 'Site Owner' });
       return;
     }
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('role, full_name')
-      .eq('id', user.id)
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('role, full_name')
+        .eq('id', user.id)
+        .single();
 
-    if (error) {
+      if (error) throw error;
+
+      if (data) {
+        setProfile({
+          role: data.role as Role,
+          fullName: data.full_name
+        });
+      } else {
+        // Handle case where profile might not exist yet after signup
+        setProfile(null);
+      }
+    } catch (error) {
       console.error('Error fetching profile:', error);
       setProfile(null);
-    } else {
-      setProfile({
-        role: data.role as Role,
-        fullName: data.full_name
-      });
     }
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    router.push('/');
-    router.refresh();
+    try {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            console.error("Error signing out:", error);
+            // Even if Supabase fails, force a client-side logout
+        }
+    } catch (error) {
+        console.error("Error during sign out process:", error);
+    } finally {
+        // These should always run to clear client state
+        setUser(null);
+        setProfile(null);
+        router.push('/');
+        router.refresh();
+    }
   };
 
   const value = { user, profile, loading, signOut };
