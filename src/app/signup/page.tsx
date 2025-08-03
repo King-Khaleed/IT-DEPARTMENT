@@ -80,7 +80,7 @@ export default function SignupPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { email, password, fullName, role } = values
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -99,14 +99,16 @@ export default function SignupPage() {
       })
       return
     }
-    
-    // The onAuthStateChange listener in AuthProvider will handle the session
-    // and the useEffect hook will redirect to the dashboard.
-    toast({
-      title: "Account Created!",
-      description: "Redirecting to your dashboard...",
-    });
-    router.refresh();
+
+    if(data.user) {
+        toast({
+            title: "Account Created!",
+            description: "You are now logged in. Redirecting to your dashboard...",
+        });
+        // The onAuthStateChange listener in AuthProvider will handle the actual redirect
+        // after it processes the SIGNED_IN event. We just need to refresh to trigger it.
+        router.refresh();
+    }
   }
 
   const renderRoleSpecificFields = () => {

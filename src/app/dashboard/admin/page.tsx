@@ -63,7 +63,7 @@ export default function AdminDashboardPage() {
     setLoading(true);
     try {
       const [usersRes, coursesRes, documentsRes] = await Promise.all([
-          supabase.from('profiles').select('*'),
+          supabase.from('profiles').select('*').neq('email', 'owner@example.com'),
           supabase.from('courses').select('*'),
           supabase.from('documents').select('*')
       ]);
@@ -72,7 +72,7 @@ export default function AdminDashboardPage() {
       if (coursesRes.error) throw coursesRes.error;
       if (documentsRes.error) throw documentsRes.error;
       
-      setUsers(usersRes.data.filter(u => u.role !== 'owner') || []);
+      setUsers(usersRes.data || []);
       setCourses(coursesRes.data || []);
       setDocuments(documentsRes.data || []);
 
@@ -94,11 +94,6 @@ export default function AdminDashboardPage() {
   }, [profile, authLoading, router]);
 
   const handleRoleChange = async (userId: string, newRole: UserProfile['role']) => {
-    // If admin is changing their own role
-    if (currentUser?.id === userId && newRole !== 'admin') {
-        router.push('/dashboard'); // Redirect to the generic dashboard, which will handle the final redirect.
-    }
-
     try {
         const { error } = await supabase
             .from('profiles')
@@ -107,8 +102,14 @@ export default function AdminDashboardPage() {
         if (error) throw error;
 
         toast({ title: "Success", description: "User role updated successfully." });
-        // Refresh the list to show the new role
         setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
+
+        // If admin is changing their own role, redirect them
+        if (currentUser?.id === userId && newRole !== 'admin') {
+            router.push('/dashboard'); // The redirector will handle the final destination
+            router.refresh();
+        }
+
     } catch (error: any) {
         toast({ title: "Update failed", description: error.message, variant: "destructive" });
     }
@@ -130,7 +131,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}</h2>
+      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}!</h2>
       
       <Tabs defaultValue="users">
           <TabsList className="grid w-full grid-cols-3">

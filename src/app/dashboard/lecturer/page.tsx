@@ -37,7 +37,7 @@ export default function LecturerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}</h2>
+      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}!</h2>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {lecturerActions.map((action) => (
           <Card key={action.title} className="hover:shadow-lg transition-shadow">
