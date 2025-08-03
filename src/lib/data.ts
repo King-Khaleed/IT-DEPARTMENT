@@ -72,7 +72,7 @@ export const galleryImages: GalleryImage[] = [
   { id: 5, src: 'https://placehold.co/400x600.png', alt: 'A student attending a virtual class', hint: 'virtual class' },
   { id: 6, src: 'https://placehold.co/600x400.png', alt: 'Close-up of network cables', hint: 'network cables' },
   { id: 7, src: 'https://placehold.co/600x400.png', alt: 'Smart classroom with interactive whiteboard', hint: 'smart classroom' },
-  { id: 8, src:https://placehold.co/600x400.png', alt: 'Campus building exterior', hint: 'university building' },
+  { id: 8, src: 'https://placehold.co/600x400.png', alt: 'Campus building exterior', hint: 'university building' },
 ];
 
 export const courses: Course[] = [
