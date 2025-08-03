@@ -1,25 +1,47 @@
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StaffMember } from "@/lib/data";
 import Image from "next/image";
 import { supabase } from "@/lib/supabaseClient";
 
+type SiteConfig = {
+  [key: string]: string;
+};
+
 async function getStaffMembers() {
   try {
     const { data, error } = await supabase.from('staff_members').select('*');
-    if (error) {
-      console.error('Error fetching staff members:', error);
-      return [];
-    }
+    if (error) throw error;
     return data || [];
   } catch (error) {
-    console.error('Error in getStaffMembers:', error);
+    console.error('Error fetching staff members:', error);
     return [];
+  }
+}
+
+async function getAboutPageContent() {
+  try {
+    const { data, error } = await supabase.from('site_config').select('id, value').in('id', ['mission_statement', 'vision_statement']);
+    if (error) throw error;
+    
+    return (data || []).reduce((acc, item) => {
+      acc[item.id] = item.value;
+      return acc;
+    }, {} as SiteConfig);
+
+  } catch (error) {
+    console.error("Failed to fetch about page content:", error);
+    return {
+      mission_statement: 'To deliver reliable, secure, and innovative technology services...',
+      vision_statement: 'To be a strategic partner and a leader in leveraging technology...'
+    };
   }
 }
 
 export default async function AboutPage() {
   const staffMembers: StaffMember[] = await getStaffMembers();
+  const content = await getAboutPageContent();
 
   return (
     <div className="bg-background">
@@ -62,7 +84,7 @@ export default async function AboutPage() {
                 <CardContent className="p-6">
                   <h3 className="text-2xl font-headline font-bold mb-2">Our Mission</h3>
                   <p className="text-muted-foreground">
-                    To deliver reliable, secure, and innovative technology services and solutions that support the academic, research, and administrative functions of the university, enhancing the teaching, learning, and working experience for all.
+                    {content.mission_statement}
                   </p>
                 </CardContent>
               </Card>
@@ -70,7 +92,7 @@ export default async function AboutPage() {
                 <CardContent className="p-6">
                   <h3 className="text-2xl font-headline font-bold mb-2">Our Vision</h3>
                   <p className="text-muted-foreground">
-                    To be a strategic partner and a leader in leveraging technology to advance the university's mission, fostering a digitally-fluent community prepared for the challenges of the future.
+                    {content.vision_statement}
                   </p>
                 </CardContent>
               </Card>
@@ -109,3 +131,5 @@ export default async function AboutPage() {
     </div>
   );
 }
+
+    

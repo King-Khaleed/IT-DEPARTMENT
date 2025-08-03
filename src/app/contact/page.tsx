@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -17,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent } from "@/components/ui/card"
 import { Mail, Phone, MapPin } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { useEffect, useState } from "react"
+import { supabase } from "@/lib/supabaseClient"
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
@@ -24,8 +27,34 @@ const formSchema = z.object({
   message: z.string().min(10, "Message must be at least 10 characters.").max(500, "Message must not exceed 500 characters."),
 })
 
+type SiteConfig = {
+  [key: string]: string;
+};
+
 export default function ContactPage() {
   const { toast } = useToast()
+  const [contactInfo, setContactInfo] = useState<SiteConfig>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchContactInfo = async () => {
+      try {
+        const { data, error } = await supabase.from('site_config').select('id, value').in('id', ['contact_address', 'contact_phone', 'contact_email']);
+        if (error) throw error;
+        const configObject = (data || []).reduce((acc, item) => {
+          acc[item.id] = item.value;
+          return acc;
+        }, {} as SiteConfig);
+        setContactInfo(configObject);
+      } catch (error) {
+        console.error("Failed to fetch contact info", error);
+        // Fallback or leave empty
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchContactInfo();
+  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -37,6 +66,7 @@ export default function ContactPage() {
   })
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    // Edge function call would go here
     console.log(values)
     toast({
       title: "Message Sent!",
@@ -69,21 +99,21 @@ export default function ContactPage() {
                   <MapPin className="h-6 w-6 text-primary mt-1" />
                   <div>
                     <h3 className="font-semibold">Address</h3>
-                    <p className="text-muted-foreground">123 University Drive, Knowledge City, 54321</p>
+                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo.contact_address}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
                   <Phone className="h-6 w-6 text-primary mt-1" />
                   <div>
                     <h3 className="font-semibold">Phone</h3>
-                    <p className="text-muted-foreground">(123) 456-7890</p>
+                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo.contact_phone}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
                   <Mail className="h-6 w-6 text-primary mt-1" />
                   <div>
                     <h3 className="font-semibold">Email</h3>
-                    <p className="text-muted-foreground">it-support@university.edu</p>
+                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo.contact_email}</p>
                   </div>
                 </div>
               </div>
@@ -141,3 +171,5 @@ export default function ContactPage() {
     </div>
   )
 }
+
+    

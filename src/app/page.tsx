@@ -1,11 +1,45 @@
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Wifi, Laptop, Users, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { supabase } from "@/lib/supabaseClient";
 
-export default function Home() {
+type SiteConfig = {
+  [key: string]: string;
+};
+
+async function getHomepageContent() {
+  try {
+    const { data, error } = await supabase.from('site_config').select('id, value');
+    if (error) throw error;
+    
+    return (data || []).reduce((acc, item) => {
+      acc[item.id] = item.value;
+      return acc;
+    }, {} as SiteConfig);
+
+  } catch (error) {
+    console.error("Failed to fetch homepage content:", error);
+    // Return default values on error
+    return {
+      hero_title: 'Welcome to the IT Department',
+      hero_subtitle: 'Empowering our university with technology, innovation, and unwavering support.',
+      hero_image_url: 'https://placehold.co/1920x1080.png',
+      hod_name: 'Dr. Evelyn Reed',
+      hod_bio: '"It is my pleasure to welcome you..."',
+      hod_image_url: 'https://placehold.co/600x600.png',
+      mission_statement: 'To deliver reliable, secure, and innovative technology services...',
+      vision_statement: 'To be a strategic partner and a leader in leveraging technology...'
+    };
+  }
+}
+
+
+export default async function Home() {
+  const content = await getHomepageContent();
+
   const services = [
     {
       icon: <Wifi className="h-10 w-10 text-primary" />,
@@ -35,19 +69,19 @@ export default function Home() {
         {/* Hero Section */}
         <section className="relative h-[60vh] min-h-[400px] w-full flex items-center justify-center text-center text-white bg-slate-800">
           <Image
-            src="https://placehold.co/1920x1080.png"
+            src={content.hero_image_url}
             alt="University Campus"
             data-ai-hint="university campus"
             layout="fill"
             objectFit="cover"
             className="absolute z-0 opacity-30"
           />
-          <div className="z-10 p-4 animate-fade-in">
+          <div className="z-10 p-4">
             <h1 className="text-4xl md:text-6xl font-bold font-headline mb-4">
-              Welcome to the IT Department
+              {content.hero_title}
             </h1>
             <p className="text-lg md:text-xl max-w-3xl mx-auto mb-8">
-              Empowering our university with technology, innovation, and unwavering support.
+              {content.hero_subtitle}
             </p>
             <Button asChild size="lg">
               <Link href="/about">Learn More</Link>
@@ -62,7 +96,7 @@ export default function Home() {
               <div className="md:flex">
                 <div className="md:w-1/3">
                   <Image
-                    src="https://placehold.co/600x600.png"
+                    src={content.hod_image_url}
                     data-ai-hint="department head"
                     alt="Head of Department"
                     width={600}
@@ -73,9 +107,9 @@ export default function Home() {
                 <div className="md:w-2/3 p-8 md:p-12 flex flex-col justify-center">
                   <h2 className="text-3xl font-headline font-bold mb-4">Message from the HOD</h2>
                   <p className="text-muted-foreground mb-4">
-                    "It is my pleasure to welcome you to the IT Department's official web presence. Our team is dedicated to providing cutting-edge technological solutions and robust support to foster an environment of academic and research excellence. We are constantly striving to innovate and improve our services to meet the evolving needs of our students, faculty, and staff. Explore our site to learn more about what we do."
+                    {content.hod_bio}
                   </p>
-                  <p className="font-bold text-lg">Dr. Evelyn Reed</p>
+                  <p className="font-bold text-lg">{content.hod_name}</p>
                   <p className="text-sm text-muted-foreground">Head of Department, Information Technology</p>
                 </div>
               </div>
@@ -93,7 +127,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    To deliver reliable, secure, and innovative technology services and solutions that support the academic, research, and administrative functions of the university, enhancing the teaching, learning, and working experience for all.
+                    {content.mission_statement}
                   </p>
                 </CardContent>
               </Card>
@@ -103,7 +137,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    To be a strategic partner and a leader in leveraging technology to advance the university's mission, fostering a digitally-fluent community prepared for the challenges of the future.
+                    {content.vision_statement}
                   </p>
                 </CardContent>
               </Card>
@@ -133,3 +167,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
