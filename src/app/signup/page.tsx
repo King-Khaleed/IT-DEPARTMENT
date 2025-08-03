@@ -67,8 +67,9 @@ export default function SignupPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { email, password, fullName, role } = values
 
-    // The database trigger will now handle profile creation automatically.
+    // The database trigger will handle profile creation automatically.
     // We just need to pass the role and full_name in the options.data payload.
+    // With email confirmation disabled in Supabase settings, this will create an active user.
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -90,11 +91,11 @@ export default function SignupPage() {
     }
 
     // If signup is successful, the trigger has already created the profile.
-    // We just need to inform the user.
+    // Inform the user and redirect to login.
     if (data.user) {
       toast({
-        title: "Signup Successful!",
-        description: "Please check your email to verify your account.",
+        title: "Account Created!",
+        description: "You can now log in with your new credentials.",
       })
       router.push("/login")
     }
