@@ -2,7 +2,7 @@
 
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Users, BookPlus, FileCheck } from "lucide-react";
-import { useAuth } from "@/contexts/mockAuthContext";
+import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -16,8 +16,8 @@ export default function AdminDashboardPage() {
     }
   }, [profile, loading, router]);
 
-  if (loading || profile?.role !== 'admin') {
-    return <div>Loading or not authorized...</div>;
+  if (loading || !profile || profile.role !== 'admin') {
+     return <div className="flex justify-center items-center h-64"><p>Loading or not authorized...</p></div>;
   }
 
   const adminActions = [

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { Toaster } from "@/components/ui/toaster"
-import { AuthProvider } from '@/contexts/mockAuthContext';
+import { AuthProvider } from '@/contexts/authContext';
 
 export const metadata: Metadata = {
   title: 'IT Department',

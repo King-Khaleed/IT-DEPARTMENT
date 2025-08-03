@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/mockAuthContext';
+import { useAuth } from '@/contexts/authContext';
 
 const navLinks = [
   { href: '/', label: 'Home' },

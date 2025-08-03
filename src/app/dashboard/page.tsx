@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/mockAuthContext';
+import { useAuth } from '@/contexts/authContext';
 
 export default function DashboardRedirector() {
   const { profile, loading } = useAuth();

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { galleryImages, newsItems, staffMembers, timetables, newsletters } from "@/lib/data";
-import { useAuth } from "@/contexts/mockAuthContext";
+import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import Image from "next/image";
@@ -24,8 +24,8 @@ export default function OwnerDashboardPage() {
     }
   }, [profile, loading, router]);
 
-  if (loading || profile?.role !== 'owner') {
-    return <div>Loading or not authorized...</div>;
+  if (loading || !profile || profile.role !== 'owner') {
+    return <div className="flex justify-center items-center h-64"><p>Loading or not authorized...</p></div>;
   }
 
   return (

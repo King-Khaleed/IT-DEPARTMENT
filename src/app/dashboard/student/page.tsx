@@ -2,7 +2,7 @@
 
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Book, Download } from "lucide-react";
-import { useAuth } from "@/contexts/mockAuthContext";
+import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -16,8 +16,8 @@ export default function StudentDashboardPage() {
     }
   }, [profile, loading, router]);
   
-  if (loading || profile?.role !== 'student') {
-    return <div>Loading or not authorized...</div>;
+  if (loading || !profile || profile.role !== 'student') {
+    return <div className="flex justify-center items-center h-64"><p>Loading or not authorized...</p></div>;
   }
 
   const studentActions = [
