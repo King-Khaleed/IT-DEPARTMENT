@@ -31,6 +31,8 @@ import { CalendarIcon } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/contexts/authContext"
+import { useEffect } from "react"
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters."),
@@ -48,6 +50,18 @@ const formSchema = z.object({
 export default function SignupPage() {
   const { toast } = useToast()
   const router = useRouter()
+  const { user, profile } = useAuth();
+
+  // Redirect if user is already logged in
+  useEffect(() => {
+    if (user && profile) {
+      if (profile.role === 'owner') router.push('/dashboard/owner');
+      else if (profile.role === 'admin') router.push('/dashboard/admin');
+      else if (profile.role === 'lecturer') router.push('/dashboard/lecturer');
+      else if (profile.role === 'student') router.push('/dashboard/student');
+      else router.push('/dashboard');
+    }
+  }, [user, profile, router]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,16 +75,12 @@ export default function SignupPage() {
     },
   })
 
-  // Watch for changes in the 'role' field to dynamically render UI
   const selectedRole = form.watch("role");
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { email, password, fullName, role } = values
 
-    // The database trigger will handle profile creation automatically.
-    // We just need to pass the role and full_name in the options.data payload.
-    // With email confirmation disabled in Supabase settings, this will create an active user.
-    const { data, error } = await supabase.auth.signUp({
+    const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -89,16 +99,14 @@ export default function SignupPage() {
       })
       return
     }
-
-    // If signup is successful, the trigger has already created the profile.
-    // Inform the user and redirect to login.
-    if (data.user) {
-      toast({
-        title: "Account Created!",
-        description: "You can now log in with your new credentials.",
-      })
-      router.push("/login")
-    }
+    
+    // The onAuthStateChange listener in AuthProvider will handle the session
+    // and the useEffect hook will redirect to the dashboard.
+    toast({
+      title: "Account Created!",
+      description: "Redirecting to your dashboard...",
+    });
+    router.refresh();
   }
 
   const renderRoleSpecificFields = () => {

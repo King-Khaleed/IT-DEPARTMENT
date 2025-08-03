@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, University, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Menu, University, LogOut, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import {
@@ -68,17 +69,6 @@ export function Header() {
               {link.label}
             </Link>
           ))}
-          {user && (
-             <Link
-              href="/dashboard"
-              className={cn(
-                'text-sm font-medium transition-colors hover:text-primary',
-                pathname.startsWith('/dashboard') ? 'text-primary' : 'text-muted-foreground'
-              )}
-            >
-              Dashboard
-            </Link>
-          )}
         </nav>
 
         {/* Auth Buttons */}

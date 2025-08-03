@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -18,6 +19,8 @@ import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabaseClient"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { useAuth } from "@/contexts/authContext"
+import { useEffect } from "react"
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -27,6 +30,19 @@ const formSchema = z.object({
 export default function LoginPage() {
   const { toast } = useToast()
   const router = useRouter()
+  const { user, profile } = useAuth();
+
+  // Redirect if user is already logged in
+  useEffect(() => {
+    if (user && profile) {
+      if (profile.role === 'owner') router.push('/dashboard/owner');
+      else if (profile.role === 'admin') router.push('/dashboard/admin');
+      else if (profile.role === 'lecturer') router.push('/dashboard/lecturer');
+      else if (profile.role === 'student') router.push('/dashboard/student');
+      else router.push('/dashboard');
+    }
+  }, [user, profile, router]);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -39,7 +55,7 @@ export default function LoginPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { email, password } = values
 
-    const { data: { user } , error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
@@ -53,39 +69,14 @@ export default function LoginPage() {
       return
     }
 
-    if(user) {
-        if(user.email === 'owner@example.com'){
-            router.push('/dashboard/owner')
-            router.refresh();
-            return
-        }
-
-        const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-        
-        if (profileError || !profile) {
-            toast({
-                title: "Login Failed",
-                description: "Could not retrieve user profile. Please contact support.",
-                variant: "destructive",
-            });
-            await supabase.auth.signOut(); // Log out the user if profile is missing
-            return;
-        }
-        
-        // Redirect based on role
-        const { role } = profile;
-        if (role === 'admin') router.push('/dashboard/admin');
-        else if (role === 'lecturer') router.push('/dashboard/lecturer');
-        else if (role === 'student') router.push('/dashboard/student');
-        else router.push('/dashboard'); // Fallback
-        
-        router.refresh(); // This is important to re-fetch server data like the header
-    }
-
+    // The onAuthStateChange listener in AuthProvider will handle the redirect
+    // after state is updated. We don't need to manually push the route here.
+    toast({
+      title: "Login Successful!",
+      description: "Redirecting to your dashboard...",
+    })
+    // The useEffect hook will now handle redirection.
+    router.refresh();
   }
 
   return (

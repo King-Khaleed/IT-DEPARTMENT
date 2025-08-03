@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { Book, Download } from "lucide-react";
 import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function StudentDashboardPage() {
   const { profile, loading } = useAuth();
@@ -17,7 +19,15 @@ export default function StudentDashboardPage() {
   }, [profile, loading, router]);
   
   if (loading || !profile || profile.role !== 'student') {
-    return <div className="flex justify-center items-center h-64"><p>Loading or not authorized...</p></div>;
+    return (
+       <div className="space-y-6">
+         <Skeleton className="h-8 w-1/2" />
+         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+           <Skeleton className="h-24 w-full" />
+           <Skeleton className="h-24 w-full" />
+         </div>
+       </div>
+    );
   }
 
   const studentActions = [
@@ -27,7 +37,7 @@ export default function StudentDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl font-bold font-headline">Welcome, Student</h2>
+      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}</h2>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {studentActions.map((action) => (
           <Card key={action.title} className="hover:shadow-lg transition-shadow">
