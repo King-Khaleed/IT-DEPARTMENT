@@ -1,21 +1,48 @@
-import { courses } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/lib/supabaseClient';
+import { Course } from '@/lib/data';
 
 type Props = {
   params: { slug: string };
 };
 
 export async function generateStaticParams() {
-  return courses.map((course) => ({
-    slug: course.slug,
-  }));
+    try {
+        const { data: courses, error } = await supabase.from('courses').select('slug');
+        if (error || !courses) return [];
+        return courses.map((course) => ({
+            slug: course.slug,
+        }));
+    } catch (error) {
+        return [];
+    }
 }
 
-export default function CourseDetailPage({ params }: Props) {
-  const course = courses.find((c) => c.slug === params.slug);
+async function getCourse(slug: string): Promise<Course | null> {
+    try {
+        const { data, error } = await supabase
+            .from('courses')
+            .select('*')
+            .eq('slug', slug)
+            .single();
+
+        if (error) {
+            console.error('Error fetching course:', error);
+            return null;
+        }
+        return data;
+    } catch (error) {
+        console.error('Error in getCourse:', error);
+        return null;
+    }
+}
+
+
+export default async function CourseDetailPage({ params }: Props) {
+  const course = await getCourse(params.slug);
 
   if (!course) {
     notFound();

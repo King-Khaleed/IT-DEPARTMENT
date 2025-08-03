@@ -1,9 +1,26 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { staffMembers } from "@/lib/data";
+import { StaffMember } from "@/lib/data";
 import Image from "next/image";
+import { supabase } from "@/lib/supabaseClient";
 
-export default function AboutPage() {
+async function getStaffMembers() {
+  try {
+    const { data, error } = await supabase.from('staff_members').select('*');
+    if (error) {
+      console.error('Error fetching staff members:', error);
+      return [];
+    }
+    return data || [];
+  } catch (error) {
+    console.error('Error in getStaffMembers:', error);
+    return [];
+  }
+}
+
+export default async function AboutPage() {
+  const staffMembers: StaffMember[] = await getStaffMembers();
+
   return (
     <div className="bg-background">
       <header className="bg-primary text-primary-foreground py-20">
@@ -68,19 +85,25 @@ export default function AboutPage() {
               Our department is powered by a team of skilled and passionate professionals dedicated to supporting the university's mission.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {staffMembers.map((member) => (
-              <Card key={member.name} className="text-center p-6 shadow-lg hover:shadow-xl hover:-translate-y-2 transition-transform duration-300">
-                <Avatar className="w-24 h-24 mx-auto mb-4 ring-4 ring-primary/20">
-                  <AvatarImage src={member.imageUrl} alt={member.name} data-ai-hint="professional headshot"/>
-                  <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <h3 className="text-xl font-bold">{member.name}</h3>
-                <p className="text-primary">{member.title}</p>
-                <p className="text-sm text-muted-foreground mt-2">{member.email}</p>
-              </Card>
-            ))}
-          </div>
+          {staffMembers.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {staffMembers.map((member) => (
+                <Card key={member.name} className="text-center p-6 shadow-lg hover:shadow-xl hover:-translate-y-2 transition-transform duration-300">
+                  <Avatar className="w-24 h-24 mx-auto mb-4 ring-4 ring-primary/20">
+                    <AvatarImage src={member.imageUrl} alt={member.name} data-ai-hint="professional headshot"/>
+                    <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <h3 className="text-xl font-bold">{member.name}</h3>
+                  <p className="text-primary">{member.title}</p>
+                  <p className="text-sm text-muted-foreground mt-2">{member.email}</p>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="text-center p-8">
+                <p>No staff members listed yet. Please check back later.</p>
+            </Card>
+          )}
         </section>
       </main>
     </div>

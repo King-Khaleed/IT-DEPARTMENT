@@ -1,4 +1,4 @@
-import { courses } from '@/lib/data';
+import { Course } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Accordion,
@@ -8,8 +8,25 @@ import {
 } from "@/components/ui/accordion"
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/lib/supabaseClient';
 
-export default function CoursesPage() {
+async function getCourses() {
+    try {
+        const { data, error } = await supabase.from('courses').select('*').order('code');
+        if (error) {
+            console.error('Error fetching courses:', error);
+            return [];
+        }
+        return data || [];
+    } catch(error) {
+        console.error('Error in getCourses:', error);
+        return [];
+    }
+}
+
+export default async function CoursesPage() {
+  const courses: Course[] = await getCourses();
+
   return (
     <div className="bg-background">
       <header className="bg-primary text-primary-foreground py-20">
@@ -22,6 +39,7 @@ export default function CoursesPage() {
       </header>
 
       <main className="container mx-auto px-4 py-16">
+        {courses.length > 0 ? (
         <div className="space-y-8">
           {courses.map((course) => (
              <Card key={course.slug} className="shadow-lg hover:shadow-xl transition-shadow duration-300">
@@ -52,6 +70,11 @@ export default function CoursesPage() {
              </Card>
           ))}
         </div>
+        ) : (
+            <Card className="text-center p-8">
+                <p>No courses available yet. Please check back later.</p>
+            </Card>
+        )}
       </main>
     </div>
   );

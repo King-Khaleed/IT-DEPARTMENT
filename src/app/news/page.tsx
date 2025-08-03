@@ -1,11 +1,32 @@
-import { newsItems } from '@/lib/data';
+import { NewsItem } from '@/lib/data';
 import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Calendar } from 'lucide-react';
+import { supabase } from '@/lib/supabaseClient';
 
-export default function NewsPage() {
+async function getNewsItems() {
+    try {
+        const { data, error } = await supabase
+            .from('news_items')
+            .select('*')
+            .order('date', { ascending: false });
+        
+        if (error) {
+            console.error('Error fetching news items:', error);
+            return [];
+        }
+        return data || [];
+    } catch(error) {
+        console.error('Error in getNewsItems:', error);
+        return [];
+    }
+}
+
+export default async function NewsPage() {
+  const newsItems: NewsItem[] = await getNewsItems();
+
   return (
     <div className="bg-background">
       <header className="bg-primary text-primary-foreground py-20">
@@ -18,6 +39,7 @@ export default function NewsPage() {
       </header>
 
       <main className="container mx-auto px-4 py-16">
+        {newsItems.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {newsItems.map((item) => (
             <Card key={item.slug} className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
@@ -55,6 +77,11 @@ export default function NewsPage() {
             </Card>
           ))}
         </div>
+        ) : (
+            <Card className="text-center p-8">
+                <p>No news items available yet. Please check back later.</p>
+            </Card>
+        )}
       </main>
     </div>
   );

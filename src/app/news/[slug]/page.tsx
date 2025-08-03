@@ -1,23 +1,49 @@
-import { newsItems } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { Calendar, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/lib/supabaseClient';
+import { NewsItem } from '@/lib/data';
 
 type Props = {
   params: { slug: string };
 };
 
 export async function generateStaticParams() {
-  return newsItems.map((item) => ({
-    slug: item.slug,
-  }));
+  try {
+    const { data: newsItems, error } = await supabase.from('news_items').select('slug');
+    if (error || !newsItems) return [];
+    return newsItems.map((item) => ({
+        slug: item.slug,
+    }));
+  } catch(error) {
+    return [];
+  }
 }
 
-export default function NewsArticlePage({ params }: Props) {
-  const article = newsItems.find((item) => item.slug === params.slug);
+async function getArticle(slug: string): Promise<NewsItem | null> {
+    try {
+        const { data, error } = await supabase
+            .from('news_items')
+            .select('*')
+            .eq('slug', slug)
+            .single();
+        
+        if (error) {
+            console.error('Error fetching article:', error);
+            return null;
+        }
+        return data;
+    } catch (error) {
+        console.error('Error in getArticle:', error);
+        return null;
+    }
+}
+
+export default async function NewsArticlePage({ params }: Props) {
+  const article = await getArticle(params.slug);
 
   if (!article) {
     notFound();
@@ -30,7 +56,7 @@ export default function NewsArticlePage({ params }: Props) {
           src={article.imageUrl}
           alt={article.title}
           data-ai-hint="technology news"
-          layout="fill"
+          fill={true}
           objectFit="cover"
           className="absolute z-0 opacity-20"
         />

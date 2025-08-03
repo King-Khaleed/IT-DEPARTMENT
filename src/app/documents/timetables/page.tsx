@@ -1,4 +1,4 @@
-import { timetables } from "@/lib/data";
+import { Document } from "@/lib/data";
 import {
   Table,
   TableBody,
@@ -11,8 +11,30 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabaseClient";
 
-export default function TimetablesPage() {
+async function getTimetables() {
+  try {
+    const { data, error } = await supabase
+      .from('documents')
+      .select('*')
+      .eq('type', 'timetable')
+      .order('date', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching timetables:', error);
+      return [];
+    }
+    return data || [];
+  } catch (error) {
+    console.error('Error in getTimetables:', error);
+    return [];
+  }
+}
+
+export default async function TimetablesPage() {
+  const timetables: Document[] = await getTimetables();
+
   return (
     <div className="bg-background">
       <header className="bg-secondary py-20">
@@ -31,33 +53,39 @@ export default function TimetablesPage() {
             <CardDescription>All published academic timetables are available for download.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50%]">Title</TableHead>
-                  <TableHead>Date Published</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Download</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {timetables.map((item, index) => (
-                  <TableRow key={index}>
-                    <TableCell className="font-medium">{item.title}</TableCell>
-                    <TableCell>{item.date}</TableCell>
-                    <TableCell>{item.version}</TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild variant="ghost" size="icon">
-                        <a href={item.url} download>
-                          <Download className="h-4 w-4" />
-                          <span className="sr-only">Download</span>
-                        </a>
-                      </Button>
-                    </TableCell>
+            {timetables.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[50%]">Title</TableHead>
+                    <TableHead>Date Published</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Download</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {timetables.map((item, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{item.title}</TableCell>
+                      <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
+                      <TableCell>{item.version}</TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild variant="ghost" size="icon">
+                          <a href={item.url} target="_blank" rel="noopener noreferrer">
+                            <Download className="h-4 w-4" />
+                            <span className="sr-only">Download</span>
+                          </a>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+                <div className="text-center p-8">
+                    <p>No timetables have been published yet.</p>
+                </div>
+            )}
           </CardContent>
         </Card>
         <div className="mt-8">

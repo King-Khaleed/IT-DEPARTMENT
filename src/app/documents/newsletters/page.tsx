@@ -1,4 +1,4 @@
-import { newsletters } from "@/lib/data";
+import { Document } from "@/lib/data";
 import {
   Table,
   TableBody,
@@ -11,8 +11,30 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabaseClient";
 
-export default function NewslettersPage() {
+async function getNewsletters() {
+  try {
+    const { data, error } = await supabase
+      .from('documents')
+      .select('*')
+      .eq('type', 'newsletter')
+      .order('date', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching newsletters:', error);
+      return [];
+    }
+    return data || [];
+  } catch (error) {
+    console.error('Error in getNewsletters:', error);
+    return [];
+  }
+}
+
+export default async function NewslettersPage() {
+  const newsletters: Document[] = await getNewsletters();
+
   return (
     <div className="bg-background">
       <header className="bg-secondary py-20">
@@ -31,33 +53,39 @@ export default function NewslettersPage() {
             <CardDescription>All published newsletters are available for download.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50%]">Title</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Version</TableHead>
-                  <TableHead className="text-right">Download</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {newsletters.map((item, index) => (
-                  <TableRow key={index}>
-                    <TableCell className="font-medium">{item.title}</TableCell>
-                    <TableCell>{item.date}</TableCell>
-                    <TableCell>{item.version}</TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild variant="ghost" size="icon">
-                        <a href={item.url} download>
-                          <Download className="h-4 w-4" />
-                          <span className="sr-only">Download</span>
-                        </a>
-                      </Button>
-                    </TableCell>
+            {newsletters.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[50%]">Title</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Version</TableHead>
+                    <TableHead className="text-right">Download</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {newsletters.map((item, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{item.title}</TableCell>
+                      <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
+                      <TableCell>{item.version}</TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild variant="ghost" size="icon">
+                          <a href={item.url} target="_blank" rel="noopener noreferrer">
+                            <Download className="h-4 w-4" />
+                            <span className="sr-only">Download</span>
+                          </a>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+                <div className="text-center p-8">
+                    <p>No newsletters have been published yet.</p>
+                </div>
+            )}
           </CardContent>
         </Card>
         <div className="mt-8">
