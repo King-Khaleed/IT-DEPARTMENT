@@ -49,7 +49,7 @@ type UserProfile = {
 };
 
 export default function AdminDashboardPage() {
-  const { profile, loading: authLoading } = useAuth();
+  const { profile, loading: authLoading, user: currentUser } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -94,14 +94,21 @@ export default function AdminDashboardPage() {
   }, [profile, authLoading, router]);
 
   const handleRoleChange = async (userId: string, newRole: UserProfile['role']) => {
+    // If admin is changing their own role
+    if (currentUser?.id === userId && newRole !== 'admin') {
+        router.push('/dashboard'); // Redirect to the generic dashboard, which will handle the final redirect.
+    }
+
     try {
         const { error } = await supabase
             .from('profiles')
             .update({ role: newRole })
             .eq('id', userId);
         if (error) throw error;
+
         toast({ title: "Success", description: "User role updated successfully." });
-        fetchAllData();
+        // Refresh the list to show the new role
+        setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
     } catch (error: any) {
         toast({ title: "Update failed", description: error.message, variant: "destructive" });
     }
