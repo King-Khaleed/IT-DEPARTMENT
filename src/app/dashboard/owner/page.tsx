@@ -15,16 +15,16 @@ import Image from "next/image";
 import { FileUp, Trash2, Edit, PlusCircle } from "lucide-react";
 
 export default function OwnerDashboardPage() {
-  const { user, loading } = useAuth();
+  const { profile, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user?.role !== 'owner') {
+    if (!loading && profile?.role !== 'owner') {
       router.push('/dashboard');
     }
-  }, [user, loading, router]);
+  }, [profile, loading, router]);
 
-  if (loading || user?.role !== 'owner') {
+  if (loading || profile?.role !== 'owner') {
     return <div>Loading or not authorized...</div>;
   }
 
@@ -270,5 +270,3 @@ export default function OwnerDashboardPage() {
     </div>
   );
 }
-
-    

@@ -3,10 +3,20 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, University } from 'lucide-react';
+import { Menu, University, User, LogOut, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/mockAuthContext';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -15,14 +25,13 @@ const navLinks = [
   { href: '/gallery', label: 'Gallery' },
   { href: '/courses', label: 'Courses' },
   { href: '/documents', label: 'Documents' },
-  { href: '/dashboard', label: 'Dashboard' },
   { href: '/contact', label: 'Contact' },
 ];
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const { user, profile, signOut, loading } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -32,8 +41,6 @@ export function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const closeMobileMenu = () => setIsMobileMenuOpen(false);
-
   return (
     <header
       className={cn(
@@ -42,11 +49,12 @@ export function Header() {
       )}
     >
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2" onClick={closeMobileMenu}>
+        <Link href="/" className="flex items-center gap-2">
           <University className="h-6 w-6 text-primary" />
           <span className="text-xl font-bold font-headline">IT Department</span>
         </Link>
 
+        {/* Desktop Nav */}
         <nav className="hidden items-center gap-6 md:flex">
           {navLinks.map((link) => (
             <Link
@@ -54,42 +62,126 @@ export function Header() {
               href={link.href}
               className={cn(
                 'text-sm font-medium transition-colors hover:text-primary',
-                pathname.startsWith(link.href) && link.href !== '/' ? 'text-primary' : pathname === '/' && link.href === '/' ? 'text-primary' : 'text-muted-foreground'
+                pathname === link.href ? 'text-primary' : 'text-muted-foreground'
               )}
             >
               {link.label}
             </Link>
           ))}
+          {user && (
+             <Link
+              href="/dashboard"
+              className={cn(
+                'text-sm font-medium transition-colors hover:text-primary',
+                pathname.startsWith('/dashboard') ? 'text-primary' : 'text-muted-foreground'
+              )}
+            >
+              Dashboard
+            </Link>
+          )}
         </nav>
 
+        {/* Auth Buttons */}
+        <div className="hidden md:flex items-center gap-2">
+          {loading ? (
+             <div className="h-10 w-24 bg-muted/50 animate-pulse rounded-md" />
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={user.user_metadata?.avatar_url} alt={profile?.fullName ?? ''} />
+                    <AvatarFallback>{profile?.fullName?.charAt(0) ?? 'U'}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{profile?.fullName}</p>
+                    <p className="text-xs leading-none text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={signOut}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <Button variant="ghost" asChild>
+                <Link href="/login">Log In</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/signup">Sign Up</Link>
+              </Button>
+            </>
+          )}
+        </div>
+
+
+        {/* Mobile Nav */}
         <div className="md:hidden">
-          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+          <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
                 <Menu className="h-6 w-6" />
                 <span className="sr-only">Open menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[250px] p-4">
-              <Link href="/" className="mb-8 flex items-center gap-2" onClick={closeMobileMenu}>
-                <University className="h-6 w-6 text-primary" />
-                <span className="text-lg font-bold font-headline">IT Department</span>
-              </Link>
-              <nav className="flex flex-col gap-4">
+            <SheetContent side="right" className="w-[250px] p-4 flex flex-col">
+               <div className="mb-8">
+                <SheetClose asChild>
+                    <Link href="/" className="flex items-center gap-2">
+                        <University className="h-6 w-6 text-primary" />
+                        <span className="text-lg font-bold font-headline">IT Department</span>
+                    </Link>
+                </SheetClose>
+               </div>
+              <nav className="flex flex-col gap-4 flex-grow">
                 {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={closeMobileMenu}
-                    className={cn(
-                      'text-lg font-medium transition-colors hover:text-primary',
-                      pathname.startsWith(link.href) && link.href !== '/' ? 'text-primary' : pathname === '/' && link.href === '/' ? 'text-primary' : 'text-foreground'
-                    )}
-                  >
-                    {link.label}
-                  </Link>
+                  <SheetClose asChild key={link.href}>
+                    <Link
+                      href={link.href}
+                      className={cn(
+                        'text-lg font-medium transition-colors hover:text-primary',
+                        pathname === link.href ? 'text-primary' : 'text-foreground'
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  </SheetClose>
                 ))}
+                 {user && (
+                    <SheetClose asChild>
+                        <Link href="/dashboard" className={cn( 'text-lg font-medium transition-colors hover:text-primary', pathname.startsWith('/dashboard') ? 'text-primary' : 'text-foreground' )}>Dashboard</Link>
+                    </SheetClose>
+                )}
               </nav>
+               <div className="mt-auto">
+                {loading ? (
+                     <div className="h-10 w-full bg-muted/50 animate-pulse rounded-md" />
+                ) : user ? (
+                    <div className="text-center">
+                        <p className="font-semibold">{profile?.fullName}</p>
+                        <p className="text-sm text-muted-foreground mb-2">{user.email}</p>
+                        <Button onClick={signOut} className="w-full">Sign Out</Button>
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <SheetClose asChild><Button variant="outline" asChild><Link href="/login">Log In</Link></Button></SheetClose>
+                        <SheetClose asChild><Button asChild><Link href="/signup">Sign Up</Link></Button></SheetClose>
+                    </div>
+                )}
+               </div>
             </SheetContent>
           </Sheet>
         </div>

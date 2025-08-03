@@ -7,16 +7,16 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function LecturerDashboardPage() {
-  const { user, loading } = useAuth();
+  const { profile, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user?.role !== 'lecturer') {
+    if (!loading && profile?.role !== 'lecturer') {
       router.push('/dashboard');
     }
-  }, [user, loading, router]);
+  }, [profile, loading, router]);
 
-  if (loading || user?.role !== 'lecturer') {
+  if (loading || profile?.role !== 'lecturer') {
     return <div>Loading or not authorized...</div>;
   }
   

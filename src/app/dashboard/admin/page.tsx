@@ -7,19 +7,16 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function AdminDashboardPage() {
-  const { user, loading } = useAuth();
+  const { profile, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user?.role !== 'admin') {
-      // Redirect to a generic dashboard or a not-authorized page
-      // For now, redirecting to the main dashboard page
+    if (!loading && profile?.role !== 'admin') {
       router.push('/dashboard');
     }
-  }, [user, loading, router]);
+  }, [profile, loading, router]);
 
-  if (loading || user?.role !== 'admin') {
-    // You can render a loading spinner or a placeholder here
+  if (loading || profile?.role !== 'admin') {
     return <div>Loading or not authorized...</div>;
   }
 

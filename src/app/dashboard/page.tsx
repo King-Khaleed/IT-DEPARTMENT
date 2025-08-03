@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/mockAuthContext';
 
 export default function DashboardRedirector() {
-  const { user, loading } = useAuth();
+  const { profile, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user) {
-      const { role } = user;
+    if (!loading && profile) {
+      const { role } = profile;
       if (role === 'owner') {
         router.push('/dashboard/owner');
       } else if (role === 'admin') {
@@ -23,8 +23,11 @@ export default function DashboardRedirector() {
         // Fallback for unknown roles or if role is null
         router.push('/');
       }
+    } else if (!loading && !profile) {
+      // If not loading and still no profile, they shouldn't be here.
+      router.push('/login');
     }
-  }, [user, loading, router]);
+  }, [profile, loading, router]);
 
   // Render a loading state while waiting for the redirect
   return (
