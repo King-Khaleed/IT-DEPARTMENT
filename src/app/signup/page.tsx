@@ -38,7 +38,6 @@ const formSchema = z.object({
   role: z.enum(["student", "lecturer", "admin"], {
     required_error: "You need to select a role.",
   }),
-  // UI-only fields - not in schema, handled by local state or form.watch
   registrationNumber: z.string().optional(),
   dateOfBirth: z.date().optional(),
   lecturerId: z.string().optional(),
@@ -55,6 +54,9 @@ export default function SignupPage() {
       fullName: "",
       email: "",
       password: "",
+      registrationNumber: "",
+      lecturerId: "",
+      adminCode: "",
     },
   })
 
@@ -71,7 +73,6 @@ export default function SignupPage() {
       options: {
         data: {
           full_name: fullName,
-          // Note: avatar_url can be set here too if you have one
         },
       },
     })
@@ -105,8 +106,6 @@ export default function SignupPage() {
           description: profileError.message,
           variant: "destructive",
         })
-        // Optional: Consider deleting the auth user if profile creation fails
-        // await supabase.auth.admin.deleteUser(data.user.id)
         return;
       }
 
