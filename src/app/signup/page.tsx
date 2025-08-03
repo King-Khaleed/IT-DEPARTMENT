@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -66,49 +67,31 @@ export default function SignupPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const { email, password, fullName, role } = values
 
-    // Step 1: Sign up the user in Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signUp({
+    // The database trigger will now handle profile creation automatically.
+    // We just need to pass the role and full_name in the options.data payload.
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           full_name: fullName,
+          role: role,
         },
       },
     })
 
-    if (authError) {
+    if (error) {
       toast({
         title: "Signup Failed",
-        description: authError.message,
+        description: error.message,
         variant: "destructive",
       })
       return
     }
 
-    if (authData.user) {
-      // Step 2: Insert the user profile, passing the user's ID to satisfy RLS
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .insert([
-          { 
-            id: authData.user.id, // This is the critical fix for RLS
-            full_name: fullName, 
-            email, 
-            role,
-            avatar_url: '' // Default empty avatar_url
-          },
-        ])
-      
-      if (profileError) {
-        toast({
-          title: "Profile Creation Failed",
-          description: profileError.message,
-          variant: "destructive",
-        })
-        return;
-      }
-
+    // If signup is successful, the trigger has already created the profile.
+    // We just need to inform the user.
+    if (data.user) {
       toast({
         title: "Signup Successful!",
         description: "Please check your email to verify your account.",
