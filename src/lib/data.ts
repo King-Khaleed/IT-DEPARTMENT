@@ -44,6 +44,16 @@ export type Document = {
   type: 'newsletter' | 'timetable';
 };
 
+export type CourseMaterial = {
+    id: number;
+    course_id: number;
+    title: string;
+    file_url: string;
+    file_path: string;
+    uploaded_at: string;
+    lecturer_id: string;
+}
+
 // Mock data is now fetched from Supabase. This file primarily serves to define types.
 // The data below is kept as a fallback or for reference during development.
 
@@ -89,3 +99,9 @@ export const documents: Document[] = [
     { id: 1, type: 'newsletter', title: 'IT Insights - Q3 2023', date: '2023-09-30', version: '3.1', url: '#' },
     { id: 2, type: 'timetable', title: 'Fall 2023 - CS Undergraduate', date: '2023-08-15', version: 'Final', url: '#' },
 ];
+
+export const courseMaterials: CourseMaterial[] = [
+    { id: 1, course_id: 1, title: 'Mock Syllabus', file_url: '#', file_path: '', uploaded_at: new Date().toISOString(), lecturer_id: '' }
+];
+
+    
