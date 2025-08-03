@@ -15,6 +15,7 @@ const navLinks = [
   { href: '/gallery', label: 'Gallery' },
   { href: '/courses', label: 'Courses' },
   { href: '/documents', label: 'Documents' },
+  { href: '/dashboard', label: 'Dashboard' },
   { href: '/contact', label: 'Contact' },
 ];
 
@@ -53,7 +54,7 @@ export function Header() {
               href={link.href}
               className={cn(
                 'text-sm font-medium transition-colors hover:text-primary',
-                pathname === link.href ? 'text-primary' : 'text-muted-foreground'
+                pathname.startsWith(link.href) && link.href !== '/' ? 'text-primary' : pathname === '/' && link.href === '/' ? 'text-primary' : 'text-muted-foreground'
               )}
             >
               {link.label}
@@ -82,7 +83,7 @@ export function Header() {
                     onClick={closeMobileMenu}
                     className={cn(
                       'text-lg font-medium transition-colors hover:text-primary',
-                      pathname === link.href ? 'text-primary' : 'text-foreground'
+                      pathname.startsWith(link.href) && link.href !== '/' ? 'text-primary' : pathname === '/' && link.href === '/' ? 'text-primary' : 'text-foreground'
                     )}
                   >
                     {link.label}
