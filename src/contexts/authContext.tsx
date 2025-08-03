@@ -41,9 +41,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event: AuthChangeEvent, session: Session | null) => {
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          await fetchProfile(session.user);
+        setLoading(true); // Set loading to true while we process the change
+        const currentUser = session?.user ?? null;
+        setUser(currentUser);
+
+        if (currentUser) {
+          await fetchProfile(currentUser);
+          if (event === 'SIGNED_IN') {
+              const { data } = await supabase.from('profiles').select('role').eq('id', currentUser.id).single();
+              const role = data?.role;
+              if (role === 'owner') router.push('/dashboard/owner');
+              else if (role === 'admin') router.push('/dashboard/admin');
+              else if (role === 'lecturer') router.push('/dashboard/lecturer');
+              else if (role === 'student') router.push('/dashboard/student');
+              else router.push('/dashboard');
+          }
         } else {
           setProfile(null);
         }
@@ -54,7 +66,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   const fetchProfile = async (user: User) => {
     // The owner role is determined by email and doesn't need a profile lookup.
@@ -78,7 +90,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           fullName: data.full_name
         });
       } else {
-        // Handle case where profile might not exist yet after signup
         setProfile(null);
       }
     } catch (error) {
@@ -91,18 +102,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
         const { error } = await supabase.auth.signOut();
         if (error) {
-            console.error("Error signing out:", error);
+            // Log the error but don't block the sign-out process
+            console.error("Error signing out from Supabase:", error);
         }
     } catch (error) {
         console.error("Error during sign out process:", error);
     } finally {
-        // These should always run to clear client state
+        // These should always run to clear client state and redirect
         setUser(null);
         setProfile(null);
         router.push('/');
         router.refresh();
     }
   };
+
 
   const value = { user, profile, loading, signOut };
 
