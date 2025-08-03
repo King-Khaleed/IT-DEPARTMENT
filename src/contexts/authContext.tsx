@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -91,7 +92,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const { error } = await supabase.auth.signOut();
         if (error) {
             console.error("Error signing out:", error);
-            // Even if Supabase fails, force a client-side logout
         }
     } catch (error) {
         console.error("Error during sign out process:", error);
