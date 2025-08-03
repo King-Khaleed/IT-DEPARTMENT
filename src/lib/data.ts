@@ -1,5 +1,6 @@
 
 export type NewsItem = {
+  id?: number;
   slug: string;
   title: string;
   date: string;
@@ -9,15 +10,18 @@ export type NewsItem = {
 };
 
 export type Course = {
+  id?: number;
   slug: string;
   title: string;
   description: string;
   credits: number;
   code: string;
   fullDescription: string;
+  lecturer_id?: string | null;
 };
 
 export type StaffMember = {
+  id?: number;
   name: string;
   title: string;
   imageUrl: string;
@@ -45,6 +49,7 @@ export type Document = {
 
 export const newsItems: NewsItem[] = [
   {
+    id: 1,
     slug: 'new-cybersecurity-initiative',
     title: 'New Cybersecurity Initiative Launched',
     date: '2023-10-26',
@@ -60,6 +65,7 @@ export const galleryImages: GalleryImage[] = [
 
 export const courses: Course[] = [
   {
+    id: 1,
     slug: 'intro-to-programming',
     title: 'Introduction to Programming',
     code: 'CS101',
@@ -71,6 +77,7 @@ export const courses: Course[] = [
 
 export const staffMembers: StaffMember[] = [
   {
+    id: 1,
     name: 'Dr. Evelyn Reed',
     title: 'Head of Department',
     imageUrl: 'https://placehold.co/400x400.png',
@@ -78,10 +85,7 @@ export const staffMembers: StaffMember[] = [
   },
 ];
 
-export const newsletters: Document[] = [
+export const documents: Document[] = [
     { id: 1, type: 'newsletter', title: 'IT Insights - Q3 2023', date: '2023-09-30', version: '3.1', url: '#' },
-];
-
-export const timetables: Document[] = [
-    { id: 1, type: 'timetable', title: 'Fall 2023 - CS Undergraduate', date: '2023-08-15', version: 'Final', url: '#' },
+    { id: 2, type: 'timetable', title: 'Fall 2023 - CS Undergraduate', date: '2023-08-15', version: 'Final', url: '#' },
 ];

@@ -30,15 +30,18 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
-import { Users, Edit, Trash2, Book, FileText, PlusCircle } from "lucide-react";
+import { Users, Edit, Trash2, Book, FileText, PlusCircle, Upload, Download } from "lucide-react";
 import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Course, Document } from "@/lib/data";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { courses as mockCourses, documents as mockDocuments } from "@/lib/data";
 
 
 type UserProfile = {
@@ -48,6 +51,11 @@ type UserProfile = {
   role: 'student' | 'lecturer' | 'admin';
 };
 
+type Lecturer = {
+    id: string;
+    full_name: string;
+}
+
 export default function AdminDashboardPage() {
   const { profile, loading: authLoading, user: currentUser } = useAuth();
   const router = useRouter();
@@ -55,29 +63,65 @@ export default function AdminDashboardPage() {
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [lecturers, setLecturers] = useState<Lecturer[]>([]);
   const [documents, setDocuments] = useState<Document[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const docFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Form State
+  const [newCourseCode, setNewCourseCode] = useState('');
+  const [newCourseTitle, setNewCourseTitle] = useState('');
+  const [newCourseLecturer, setNewCourseLecturer] = useState('');
+  const [newDocTitle, setNewDocTitle] = useState('');
+  const [newDocType, setNewDocType] = useState<'newsletter' | 'timetable' | ''>('');
+  const [newDocFile, setNewDocFile] = useState<File | null>(null);
+
 
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      const [usersRes, coursesRes, documentsRes] = await Promise.all([
+      const [usersRes, coursesRes, documentsRes, lecturersRes] = await Promise.all([
           supabase.from('profiles').select('*').neq('email', 'owner@example.com'),
-          supabase.from('courses').select('*'),
-          supabase.from('documents').select('*')
+          supabase.from('courses').select('*, profiles(full_name)'),
+          supabase.from('documents').select('*'),
+          supabase.from('profiles').select('id, full_name').eq('role', 'lecturer')
       ]);
 
-      if (usersRes.error) throw usersRes.error;
-      if (coursesRes.error) throw coursesRes.error;
-      if (documentsRes.error) throw documentsRes.error;
-      
-      setUsers(usersRes.data || []);
-      setCourses(coursesRes.data || []);
-      setDocuments(documentsRes.data || []);
+      if (usersRes.error) {
+        console.error("Error fetching users", usersRes.error);
+      } else {
+        setUsers(usersRes.data || []);
+      }
+
+      if (coursesRes.error) {
+        console.error("Error fetching courses", coursesRes.error);
+        setCourses(mockCourses);
+      } else {
+        const formattedCourses = (coursesRes.data as any[] || []).map(c => ({
+            ...c,
+            lecturerName: c.profiles?.full_name || 'Unassigned'
+        }));
+        setCourses(formattedCourses);
+      }
+
+      if (documentsRes.error) {
+        console.error("Error fetching documents", documentsRes.error);
+        setDocuments(mockDocuments);
+      } else {
+        setDocuments(documentsRes.data || []);
+      }
+
+      if(lecturersRes.error) {
+        console.error("Error fetching lecturers", lecturersRes.error);
+      } else {
+        setLecturers(lecturersRes.data || []);
+      }
 
     } catch (error: any) {
-      toast({ title: "Error fetching data", description: error.message, variant: "destructive" });
+      toast({ title: "Error fetching data", description: "Could not load all data. Some sections may show placeholders.", variant: "destructive" });
+      setCourses(mockCourses);
+      setDocuments(mockDocuments);
     } finally {
       setLoading(false);
     }
@@ -104,9 +148,8 @@ export default function AdminDashboardPage() {
         toast({ title: "Success", description: "User role updated successfully." });
         setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
 
-        // If admin is changing their own role, redirect them
         if (currentUser?.id === userId && newRole !== 'admin') {
-            router.push('/dashboard'); // The redirector will handle the final destination
+            router.push('/dashboard');
             router.refresh();
         }
 
@@ -117,8 +160,110 @@ export default function AdminDashboardPage() {
   
   const handleDeleteUser = async (userId: string) => {
     toast({ title: "Note", description: "User deletion requires a secure server-side function and is disabled in this demo." });
-    console.log("Attempted to delete user:", userId);
   }
+
+  const handleAddCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCourseCode || !newCourseTitle) {
+        toast({ title: "Missing Information", description: "Please fill out Course Code and Title.", variant: "destructive" });
+        return;
+    }
+    try {
+        const { data, error } = await supabase.from('courses').insert({
+            code: newCourseCode,
+            title: newCourseTitle,
+            lecturer_id: newCourseLecturer || null,
+            slug: newCourseCode.toLowerCase().replace(/\s+/g, '-'),
+            credits: 3, // Default value
+            description: "Default course description.",
+            fullDescription: "<p>Default full course description.</p>"
+        }).select('*, profiles(full_name)').single();
+
+        if (error) throw error;
+
+        const newCourseFormatted = { ...data, lecturerName: data.profiles?.full_name || 'Unassigned' };
+        setCourses(prev => [...prev, newCourseFormatted]);
+        toast({ title: "Success!", description: "New course has been added." });
+        setNewCourseCode('');
+        setNewCourseTitle('');
+        setNewCourseLecturer('');
+
+    } catch (error: any) {
+        toast({ title: "Failed to Add Course", description: error.message, variant: "destructive" });
+    }
+  }
+
+  const handleDeleteCourse = async (courseId: number) => {
+    try {
+        const { error } = await supabase.from('courses').delete().eq('id', courseId);
+        if (error) throw error;
+        setCourses(prev => prev.filter(c => c.id !== courseId));
+        toast({ title: "Course Deleted", description: "The course has been removed." });
+    } catch (error: any) {
+        toast({ title: "Deletion Failed", description: error.message, variant: "destructive" });
+    }
+  }
+
+  const handleUploadDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if(!newDocTitle || !newDocType || !newDocFile) {
+        toast({title: "Missing Information", description: "Please provide a title, type, and file.", variant: "destructive"});
+        return;
+    }
+
+    try {
+        // 1. Upload file to storage
+        const fileExt = newDocFile.name.split('.').pop();
+        const filePath = `${newDocType}/${newDocTitle.replace(/\s+/g, '-')}-${Date.now()}.${fileExt}`;
+        const { error: uploadError } = await supabase.storage.from('documents').upload(filePath, newDocFile);
+        if (uploadError) throw uploadError;
+
+        // 2. Get public URL
+        const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(filePath);
+
+        // 3. Insert record into DB
+        const { data, error: insertError } = await supabase.from('documents').insert({
+            title: newDocTitle,
+            type: newDocType,
+            url: publicUrl,
+            date: new Date().toISOString(),
+            version: '1.0' // default version
+        }).select().single();
+        if (insertError) throw insertError;
+        
+        setDocuments(prev => [data, ...prev]);
+        toast({title: "Upload Successful", description: "Document has been uploaded."});
+        setNewDocTitle('');
+        setNewDocType('');
+        setNewDocFile(null);
+        if(docFileInputRef.current) docFileInputRef.current.value = "";
+
+
+    } catch(error: any) {
+        toast({title: "Upload Failed", description: error.message, variant: "destructive"});
+    }
+  }
+
+  const handleDeleteDocument = async (doc: Document) => {
+     try {
+        // 1. Delete from storage
+        const filePath = doc.url.split('/documents/')[1];
+        if(!filePath) throw new Error("Invalid file path in URL");
+        const { error: storageError } = await supabase.storage.from('documents').remove([filePath]);
+        if(storageError) throw storageError;
+
+        // 2. Delete from DB
+        const { error: dbError } = await supabase.from('documents').delete().eq('id', doc.id);
+        if(dbError) throw dbError;
+
+        setDocuments(prev => prev.filter(d => d.id !== doc.id));
+        toast({ title: "Document Deleted", description: "The document has been removed." });
+
+    } catch (error: any) {
+        toast({ title: "Delete Failed", description: error.message, variant: "destructive" });
+    }
+  }
+
 
   if (authLoading || loading || profile?.role !== 'admin') {
      return (
@@ -188,7 +333,7 @@ export default function AdminDashboardPage() {
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the user's account and associated data.
+                                    This action cannot be undone. This will permanently delete the user's account and associated data. (Functionality disabled in demo)
                                 </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -212,36 +357,66 @@ export default function AdminDashboardPage() {
           <TabsContent value="courses" className="mt-4">
               <Card>
                   <CardHeader>
-                      <div className="flex justify-between items-center">
-                          <div className="flex items-center gap-4">
-                            <Book className="w-8 h-8 text-primary" />
-                            <div>
-                                <CardTitle>Course Management</CardTitle>
-                                <CardDescription>Add, edit, or remove university courses.</CardDescription>
-                            </div>
-                          </div>
-                          <Button><PlusCircle className="mr-2 h-4 w-4"/>Add New Course</Button>
+                      <div className="flex items-center gap-4">
+                        <Book className="w-8 h-8 text-primary" />
+                        <div>
+                            <CardTitle>Course Management</CardTitle>
+                            <CardDescription>Add, edit, or remove university courses.</CardDescription>
+                        </div>
                       </div>
                   </CardHeader>
                   <CardContent>
+                      <form onSubmit={handleAddCourse} className="p-4 mb-6 border rounded-lg grid sm:grid-cols-3 gap-4 items-end">
+                          <div className="space-y-2">
+                              <label>Course Code</label>
+                              <Input placeholder="e.g. CS101" value={newCourseCode} onChange={e => setNewCourseCode(e.target.value)} />
+                          </div>
+                           <div className="space-y-2">
+                              <label>Course Title</label>
+                              <Input placeholder="e.g. Intro to Programming" value={newCourseTitle} onChange={e => setNewCourseTitle(e.target.value)} />
+                          </div>
+                           <div className="space-y-2">
+                              <label>Assign Lecturer</label>
+                               <Select onValueChange={setNewCourseLecturer} value={newCourseLecturer}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a lecturer" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {lecturers.map(l => <SelectItem key={l.id} value={l.id}>{l.full_name}</SelectItem>)}
+                                </SelectContent>
+                               </Select>
+                          </div>
+                          <Button type="submit" className="sm:col-span-3"><PlusCircle className="mr-2 h-4 w-4"/>Add New Course</Button>
+                      </form>
                       <Table>
                           <TableHeader>
                               <TableRow>
                                   <TableHead>Code</TableHead>
                                   <TableHead>Title</TableHead>
-                                  <TableHead>Credits</TableHead>
+                                  <TableHead>Lecturer</TableHead>
                                   <TableHead className="text-right">Actions</TableHead>
                               </TableRow>
                           </TableHeader>
                           <TableBody>
                               {courses.map(course => (
-                                  <TableRow key={course.slug}>
+                                  <TableRow key={course.id}>
                                       <TableCell>{course.code}</TableCell>
                                       <TableCell className="font-medium">{course.title}</TableCell>
-                                      <TableCell>{course.credits}</TableCell>
+                                      <TableCell>{(course as any).lecturerName || 'Unassigned'}</TableCell>
                                       <TableCell className="text-right space-x-2">
-                                          <Button variant="outline" size="sm"><Edit className="mr-2 h-4 w-4"/>Edit</Button>
-                                          <Button variant="destructive" size="sm"><Trash2 className="mr-2 h-4 w-4"/>Delete</Button>
+                                          <AlertDialog>
+                                              <AlertDialogTrigger asChild><Button variant="destructive" size="sm"><Trash2 className="h-4 w-4"/></Button></AlertDialogTrigger>
+                                              <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Delete this course?</AlertDialogTitle>
+                                                    <AlertDialogDescription>This will permanently remove the course. This cannot be undone.</AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteCourse(course.id!)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                              </AlertDialogContent>
+                                          </AlertDialog>
                                       </TableCell>
                                   </TableRow>
                               ))}
@@ -253,18 +428,36 @@ export default function AdminDashboardPage() {
           <TabsContent value="documents" className="mt-4">
               <Card>
                   <CardHeader>
-                      <div className="flex justify-between items-center">
-                          <div className="flex items-center gap-4">
-                            <FileText className="w-8 h-8 text-primary" />
-                            <div>
-                                <CardTitle>Document Management</CardTitle>
-                                <CardDescription>Upload and manage newsletters and timetables.</CardDescription>
-                            </div>
-                          </div>
-                          <Button><PlusCircle className="mr-2 h-4 w-4"/>Upload Document</Button>
+                      <div className="flex items-center gap-4">
+                        <FileText className="w-8 h-8 text-primary" />
+                        <div>
+                            <CardTitle>Document Management</CardTitle>
+                            <CardDescription>Upload and manage newsletters and timetables.</CardDescription>
+                        </div>
                       </div>
                   </CardHeader>
                   <CardContent>
+                    <form onSubmit={handleUploadDocument} className="p-4 mb-6 border rounded-lg grid sm:grid-cols-3 gap-4 items-end">
+                        <div className="space-y-2">
+                            <label>Document Title</label>
+                            <Input placeholder="e.g. Fall 2024 Timetable" value={newDocTitle} onChange={e => setNewDocTitle(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <label>Document Type</label>
+                            <Select onValueChange={(v: 'newsletter' | 'timetable') => setNewDocType(v)} value={newDocType}>
+                                <SelectTrigger><SelectValue placeholder="Select a type"/></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="newsletter">Newsletter</SelectItem>
+                                    <SelectItem value="timetable">Timetable</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <label>File (PDF only)</label>
+                            <Input ref={docFileInputRef} type="file" accept="application/pdf" onChange={e => setNewDocFile(e.target.files ? e.target.files[0] : null)} />
+                        </div>
+                        <Button type="submit" className="sm:col-span-3"><Upload className="mr-2 h-4 w-4"/>Upload Document</Button>
+                    </form>
                       <Table>
                           <TableHeader>
                               <TableRow>
@@ -281,8 +474,20 @@ export default function AdminDashboardPage() {
                                       <TableCell className="capitalize">{doc.type}</TableCell>
                                       <TableCell>{new Date(doc.date).toLocaleDateString()}</TableCell>
                                       <TableCell className="text-right space-x-2">
-                                          <Button variant="outline" size="sm"><Edit className="mr-2 h-4 w-4"/>Edit</Button>
-                                          <Button variant="destructive" size="sm"><Trash2 className="mr-2 h-4 w-4"/>Delete</Button>
+                                          <Button asChild variant="outline" size="sm"><Link href={doc.url} target="_blank"><Download className="mr-2 h-4 w-4"/>Download</Link></Button>
+                                          <AlertDialog>
+                                            <AlertDialogTrigger asChild><Button variant="destructive" size="sm"><Trash2 className="h-4 w-4"/></Button></AlertDialogTrigger>
+                                              <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Delete this document?</AlertDialogTitle>
+                                                    <AlertDialogDescription>This will permanently remove the document. This cannot be undone.</AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteDocument(doc)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                              </AlertDialogContent>
+                                          </AlertDialog>
                                       </TableCell>
                                   </TableRow>
                               ))}
