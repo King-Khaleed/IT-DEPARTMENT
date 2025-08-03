@@ -1,0 +1,61 @@
+import { newsItems } from '@/lib/data';
+import { Card, CardContent } from '@/components/ui/card';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Calendar } from 'lucide-react';
+
+export default function NewsPage() {
+  return (
+    <div className="bg-background">
+      <header className="bg-primary text-primary-foreground py-20">
+        <div className="container mx-auto px-4 text-center">
+          <h1 className="text-4xl md:text-5xl font-bold font-headline">Department News</h1>
+          <p className="mt-4 text-lg max-w-3xl mx-auto">
+            Stay updated with the latest announcements, updates, and events from the IT Department.
+          </p>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {newsItems.map((item) => (
+            <Card key={item.slug} className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
+              <Link href={`/news/${item.slug}`} className="block">
+                <Image
+                  src={item.imageUrl}
+                  alt={item.title}
+                  data-ai-hint="technology news"
+                  width={800}
+                  height={600}
+                  className="w-full h-48 object-cover"
+                />
+              </Link>
+              <CardContent className="p-6 flex-grow flex flex-col">
+                <div className="flex-grow">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                    <Calendar className="h-4 w-4" />
+                    <span>{new Date(item.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                  </div>
+                  <h2 className="text-xl font-bold font-headline mb-2">
+                    <Link href={`/news/${item.slug}`} className="hover:text-primary transition-colors">
+                      {item.title}
+                    </Link>
+                  </h2>
+                  <p className="text-muted-foreground text-sm line-clamp-3">
+                    {item.excerpt}
+                  </p>
+                </div>
+                <div className="mt-4">
+                  <Button asChild variant="link" className="p-0 h-auto">
+                    <Link href={`/news/${item.slug}`}>Read More &rarr;</Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
