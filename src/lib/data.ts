@@ -52,6 +52,7 @@ export type CourseMaterial = {
     file_path: string;
     uploaded_at: string;
     lecturer_id: string;
+    courses?: { title: string };
 }
 
 // Mock data is now fetched from Supabase. This file primarily serves to define types.
@@ -101,7 +102,5 @@ export const documents: Document[] = [
 ];
 
 export const courseMaterials: CourseMaterial[] = [
-    { id: 1, course_id: 1, title: 'Mock Syllabus', file_url: '#', file_path: '', uploaded_at: new Date().toISOString(), lecturer_id: '' }
+    { id: 1, course_id: 1, title: 'Mock Syllabus', file_url: '#', file_path: '', uploaded_at: new Date().toISOString(), lecturer_id: '', courses: { title: 'Intro to Programming' } }
 ];
-
-    

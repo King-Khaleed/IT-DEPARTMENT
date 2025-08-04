@@ -42,8 +42,7 @@ import {
     galleryImages as mockGallery,
     staffMembers as mockStaff,
     courses as mockCourses,
-    newsletters as mockNewsletters,
-    timetables as mockTimetables
+    documents as mockDocuments
 } from "@/lib/data";
 
 
@@ -60,7 +59,7 @@ export default function OwnerDashboardPage() {
   const [news, setNews] = useState<NewsItem[]>(mockNews);
   const [gallery, setGallery] = useState<GalleryImage[]>(mockGallery);
   const [staff, setStaff] = useState<StaffMember[]>(mockStaff);
-  const [documents, setDocuments] = useState<Document[]>([...mockNewsletters, ...mockTimetables]);
+  const [documents, setDocuments] = useState<Document[]>(mockDocuments);
   const [courses, setCourses] = useState<Course[]>(mockCourses);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>({});
 
@@ -577,4 +576,3 @@ export default function OwnerDashboardPage() {
   );
 }
 
-    
