@@ -12,9 +12,9 @@ import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useReducer, useRef } from "react";
 import Image from "next/image";
-import { FileUp, Trash2, Edit, PlusCircle, Save } from "lucide-react";
+import { FileUp, Trash2, Edit, PlusCircle, Save, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
-import { GalleryImage, NewsItem, StaffMember, Document, Course } from "@/lib/data";
+import { GalleryImage, NewsItem, StaffMember, Course, Document as DocType } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -33,7 +33,18 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type SiteConfig = {
   [key: string]: string;
@@ -61,7 +72,8 @@ const formReducer = (state: any, action: any) => {
 const initialStaffState = { name: '', title: '', email: '', file: null, imageUrl: '', isEditing: false, id: null };
 const initialNewsState = { title: '', excerpt: '', content: '', file: null, imageUrl: '', isEditing: false, id: null };
 const initialCourseState = { id: null, title: '', code: '', credits: 3, description: '', fullDescription: '', lecturer_id: '', isEditing: false };
-
+const initialGalleryState = { file: null, alt: '', hint: '' };
+const initialContactState = { contact_address: '', contact_phone: '', contact_email: '' };
 
 export default function OwnerDashboardPage() {
   const { profile, user, loading: authLoading } = useAuth();
@@ -72,30 +84,32 @@ export default function OwnerDashboardPage() {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
-  const [documents, setDocuments] = useState<Document[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>({});
   const [lecturers, setLecturers] = useState<Lecturer[]>([]);
-
+  
   // Form states managed by reducer
   const [staffForm, dispatchStaffForm] = useReducer(formReducer, initialStaffState);
   const [newsForm, dispatchNewsForm] = useReducer(formReducer, initialNewsState);
   const [courseForm, dispatchCourseForm] = useReducer(formReducer, initialCourseState);
-
+  const [galleryForm, dispatchGalleryForm] = useReducer(formReducer, initialGalleryState);
+  const [contactForm, dispatchContactForm] = useReducer(formReducer, initialContactState);
+  
   const heroImageInputRef = useRef<HTMLInputElement>(null);
   const hodImageInputRef = useRef<HTMLInputElement>(null);
+  const galleryImageInputRef = useRef<HTMLInputElement>(null);
 
   const fetchAllData = async () => {
     setLoadingData(true);
     try {
-        const [newsRes, galleryRes, staffRes, documentsRes, coursesRes, configRes, lecturersRes] = await Promise.all([
+        const [newsRes, galleryRes, staffRes, coursesRes, configRes, lecturersRes, contactRes] = await Promise.all([
             supabase.from('news_items').select('*').order('date', { ascending: false }),
             supabase.from('gallery_images').select('*').order('created_at', { ascending: false }),
             supabase.from('staff_members').select('*'),
-            supabase.from('documents').select('*').order('date', { ascending: false }),
             supabase.from('courses').select('*'),
             supabase.from('site_config').select('*'),
-            supabase.from('profiles').select('id, full_name').eq('role', 'lecturer')
+            supabase.from('profiles').select('id, full_name').eq('role', 'lecturer'),
+            supabase.from('contact_info').select('*')
         ]);
 
         if (newsRes.error) { console.error('Error fetching news:', newsRes.error); setNews(mockNews); } 
@@ -106,9 +120,6 @@ export default function OwnerDashboardPage() {
       
         if (staffRes.error) { console.error('Error fetching staff:', staffRes.error); setStaff(mockStaff); }
         else { setStaff(staffRes.data || []); }
-
-        if (documentsRes.error) { console.error('Error fetching documents:', documentsRes.error); setDocuments(mockDocuments); }
-        else { setDocuments(documentsRes.data || []); }
 
         if (coursesRes.error) { console.error('Error fetching courses:', coursesRes.error); setCourses(mockCourses); }
         else { setCourses(coursesRes.data || []); }
@@ -125,6 +136,17 @@ export default function OwnerDashboardPage() {
 
         if(lecturersRes.error) { console.error("Error fetching lecturers", lecturersRes.error); } 
         else { setLecturers(lecturersRes.data || []); }
+        
+        if (contactRes.error) {
+            console.error('Error fetching contact info:', contactRes.error);
+        } else {
+            const contactObject = (contactRes.data || []).reduce((acc, item) => {
+                acc[item.id] = item.value;
+                return acc;
+            }, {} as typeof initialContactState);
+            dispatchContactForm({type: 'RESET_FORM', initialState: contactObject });
+        }
+
 
     } catch (error: any) {
         console.error("Error fetching dashboard data:", error);
@@ -151,10 +173,23 @@ export default function OwnerDashboardPage() {
   const handleSaveConfig = async (ids: string[]) => {
       if (profile?.role !== 'owner') return;
       try {
-          const updates = ids.map(id => ({ id, value: siteConfig[id] }));
+          const updates = ids.map(id => ({ id, value: siteConfig[id] || '' }));
           const { error } = await supabase.from('site_config').upsert(updates);
           if (error) throw error;
-          toast({ title: "Success!", description: "Homepage content has been updated." });
+          toast({ title: "Success!", description: "Content has been updated." });
+      } catch (error: any) {
+          toast({ title: "Save Failed", description: error.message, variant: "destructive" });
+      }
+  };
+  
+  const handleSaveContactInfo = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (profile?.role !== 'owner') return;
+      try {
+          const updates = Object.entries(contactForm).map(([id, value]) => ({ id, value }));
+          const { error } = await supabase.from('contact_info').upsert(updates);
+          if (error) throw error;
+          toast({ title: "Success!", description: "Contact information has been updated." });
       } catch (error: any) {
           toast({ title: "Save Failed", description: error.message, variant: "destructive" });
       }
@@ -195,7 +230,7 @@ export default function OwnerDashboardPage() {
     if (formState.file && storage) {
         try {
             const filePath = `${storage.folder}/${formState.title?.replace(/\s+/g, '-') || 'file'}-${Date.now()}`;
-            imageUrl = await handleImageUpload(formState.file, 'site-images', filePath);
+            imageUrl = await handleImageUpload(formState.file, storage.bucket, filePath);
         } catch(error: any) {
             toast({ title: "Image Upload Failed", description: error.message, variant: 'destructive' });
             return;
@@ -223,15 +258,50 @@ export default function OwnerDashboardPage() {
         if (error) throw error;
         
         toast({ title: "Success!", description: successMessage });
-        dispatch({ type: 'RESET_FORM', initialState: initialFormState });
+        if (dispatch && initialFormState) {
+          dispatch({ type: 'RESET_FORM', initialState: initialFormState });
+        }
         fetchAllData(); // Refresh data
     } catch (error: any) {
         toast({ title: "Operation Failed", description: error.message, variant: 'destructive' });
     }
   }
-  
-  const handleDelete = async (id: number | string, tableName: string, idField: string = 'id') => {
+
+  const handleGalleryUpload = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!galleryForm.file) {
+      toast({ title: "No file selected", variant: "destructive" });
+      return;
+    }
+
     try {
+      const filePath = `gallery/${galleryForm.file.name.replace(/\s+/g, '-')}-${Date.now()}`;
+      const src = await handleImageUpload(galleryForm.file, 'site-images', filePath);
+
+      const { error } = await supabase.from('gallery_images').insert({
+        src,
+        alt: galleryForm.alt,
+        hint: galleryForm.hint,
+      });
+
+      if (error) throw error;
+
+      toast({ title: "Image uploaded to gallery!" });
+      dispatchGalleryForm({ type: 'RESET_FORM', initialState: initialGalleryState });
+      if (galleryImageInputRef.current) galleryImageInputRef.current.value = "";
+      fetchAllData();
+
+    } catch (error: any) {
+      toast({ title: "Gallery Upload Failed", description: error.message, variant: 'destructive' });
+    }
+  }
+
+  const handleDelete = async (id: number | string, tableName: string, idField: string = 'id', storagePath?: string) => {
+    try {
+        if(storagePath) {
+          const { error: storageError } = await supabase.storage.from('site-images').remove([storagePath]);
+          if(storageError) console.error("Could not delete file from storage, but proceeding with DB deletion:", storageError.message);
+        }
         const { error } = await supabase.from(tableName).delete().eq(idField, id);
         if (error) throw error;
         toast({ title: "Success", description: "Entry has been deleted." });
@@ -245,7 +315,6 @@ export default function OwnerDashboardPage() {
     if (!lecturerId) return 'N/A';
     return lecturers.find(l => l.id === lecturerId)?.full_name || 'N/A';
   }
-
 
   if (authLoading || loadingData) {
     return (
@@ -286,11 +355,11 @@ export default function OwnerDashboardPage() {
       <Tabs defaultValue="homepage" className="w-full">
         <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
           <TabsTrigger value="homepage">Homepage</TabsTrigger>
+          <TabsTrigger value="about">About Page</TabsTrigger>
           <TabsTrigger value="staff">Staff</TabsTrigger>
           <TabsTrigger value="news">News</TabsTrigger>
           <TabsTrigger value="courses">Courses</TabsTrigger>
           <TabsTrigger value="gallery">Gallery</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="contact">Contact</TabsTrigger>
         </TabsList>
         
@@ -344,6 +413,37 @@ export default function OwnerDashboardPage() {
                     <Button onClick={() => handleSaveConfig(['hod_name', 'hod_bio'])}><Save className="mr-2"/>Save HOD Info</Button>
                 </CardFooter>
             </Card>
+        </TabsContent>
+        
+        <TabsContent value="about" className="mt-4 space-y-6">
+          <Card>
+            <CardHeader><CardTitle>Mission & Vision Statements</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="mission_statement">Mission Statement</Label>
+                <Textarea id="mission_statement" value={siteConfig.mission_statement || ''} onChange={(e) => handleConfigChange('mission_statement', e.target.value)} rows={4} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="vision_statement">Vision Statement</Label>
+                <Textarea id="vision_statement" value={siteConfig.vision_statement || ''} onChange={(e) => handleConfigChange('vision_statement', e.target.value)} rows={4} />
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={() => handleSaveConfig(['mission_statement', 'vision_statement'])}><Save className="mr-2" />Save Statements</Button>
+            </CardFooter>
+          </Card>
+           <Card>
+            <CardHeader><CardTitle>Department History</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="about_history">History Content</Label>
+                <Textarea id="about_history" value={siteConfig.about_history || ''} onChange={(e) => handleConfigChange('about_history', e.target.value)} rows={8} />
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={() => handleSaveConfig(['about_history'])}><Save className="mr-2" />Save History</Button>
+            </CardFooter>
+          </Card>
         </TabsContent>
 
         <TabsContent value="staff" className="mt-4">
@@ -459,12 +559,90 @@ export default function OwnerDashboardPage() {
             </Card>
         </TabsContent>
         
-        {/* Other tabs remain as placeholders for now */}
-        <TabsContent value="gallery" className="mt-4"><Card><CardHeader><CardTitle>Gallery Management</CardTitle></CardHeader></Card></TabsContent>
-        <TabsContent value="documents" className="mt-4"><Card><CardHeader><CardTitle>Documents Management</CardTitle></CardHeader></Card></TabsContent>
-        <TabsContent value="contact" className="mt-4"><Card><CardHeader><CardTitle>Contact Page Management</CardTitle></CardHeader></Card></TabsContent>
+        <TabsContent value="gallery" className="mt-4">
+          <Card>
+            <CardHeader><CardTitle>Gallery Management</CardTitle></CardHeader>
+            <CardContent>
+              <form className="grid sm:grid-cols-2 gap-4 items-end" onSubmit={handleGalleryUpload}>
+                <div className="space-y-2">
+                  <Label htmlFor="gallery-alt">Image Alt Text (for accessibility)</Label>
+                  <Input id="gallery-alt" placeholder="e.g., Students collaborating in a lab" value={galleryForm.alt} onChange={e => dispatchGalleryForm({type:'UPDATE_FIELD', field:'alt', value: e.target.value})} />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="gallery-hint">AI Hint (1-2 keywords)</Label>
+                  <Input id="gallery-hint" placeholder="e.g., university event" value={galleryForm.hint} onChange={e => dispatchGalleryForm({type:'UPDATE_FIELD', field:'hint', value: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gallery-file">Image File</Label>
+                  <Input id="gallery-file" type="file" accept="image/*" required ref={galleryImageInputRef} onChange={e => dispatchGalleryForm({type:'UPDATE_FIELD', field:'file', value: e.target.files?.[0]})} />
+                </div>
+                <Button type="submit" className="w-full sm:w-auto"><Upload className="mr-2" />Upload to Gallery</Button>
+              </form>
+            </CardContent>
+            <CardContent>
+              <h3 className="text-xl font-headline font-bold mb-4">Uploaded Images</h3>
+              {gallery.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                  {gallery.map(image => (
+                    <div key={image.id} className="relative group">
+                      <Image src={image.src} alt={image.alt || ''} width={200} height={200} className="rounded-md object-cover w-full aspect-square" />
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="icon"><Trash2 className="h-4 w-4"/></Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete this image?</AlertDialogTitle>
+                              <AlertDialogDescription>This action cannot be undone and will permanently remove the image from the gallery.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => {
+                                const path = image.src.split('/site-images/')[1];
+                                handleDelete(image.id, 'gallery_images', 'id', path);
+                              }} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="text-muted-foreground">No images in the gallery yet.</p>}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="contact" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Contact Page Information</CardTitle>
+              <CardDescription>Update the contact details that appear on the public contact page.</CardDescription>
+            </CardHeader>
+            <form onSubmit={handleSaveContactInfo}>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contact_address">Address</Label>
+                  <Input id="contact_address" value={contactForm.contact_address} onChange={e => dispatchContactForm({type: 'UPDATE_FIELD', field: 'contact_address', value: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="contact_phone">Phone Number</Label>
+                  <Input id="contact_phone" value={contactForm.contact_phone} onChange={e => dispatchContactForm({type: 'UPDATE_FIELD', field: 'contact_phone', value: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="contact_email">Email Address</Label>
+                  <Input id="contact_email" type="email" value={contactForm.contact_email} onChange={e => dispatchContactForm({type: 'UPDATE_FIELD', field: 'contact_email', value: e.target.value})} />
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit"><Save className="mr-2" />Save Contact Info</Button>
+              </CardFooter>
+            </form>
+          </Card>
+        </TabsContent>
+
       </Tabs>
     </div>
   );
 }
-

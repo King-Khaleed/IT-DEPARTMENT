@@ -1,4 +1,5 @@
 
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StaffMember } from "@/lib/data";
@@ -22,7 +23,7 @@ async function getStaffMembers() {
 
 async function getAboutPageContent() {
   try {
-    const { data, error } = await supabase.from('site_config').select('id, value').in('id', ['mission_statement', 'vision_statement']);
+    const { data, error } = await supabase.from('site_config').select('id, value').in('id', ['mission_statement', 'vision_statement', 'about_history']);
     if (error) throw error;
     
     return (data || []).reduce((acc, item) => {
@@ -34,7 +35,8 @@ async function getAboutPageContent() {
     console.error("Failed to fetch about page content:", error);
     return {
       mission_statement: 'To deliver reliable, secure, and innovative technology services...',
-      vision_statement: 'To be a strategic partner and a leader in leveraging technology...'
+      vision_statement: 'To be a strategic partner and a leader in leveraging technology...',
+      about_history: 'Founded alongside the university in 1985, the IT Department began as a small team managing a handful of computer labs. Over the decades, we have grown in lockstep with the rapid evolution of technology. From the dial-up era to today\'s high-speed fiber optic network, our department has been at the forefront of integrating new technologies into the campus experience. We have pioneered e-learning initiatives, built a robust and secure network infrastructure, and empowered countless students and researchers with the tools they need to succeed. Our history is one of continuous adaptation and unwavering commitment to service.'
     };
   }
 }
@@ -61,7 +63,7 @@ export default async function AboutPage() {
             <div>
               <h2 className="text-3xl font-headline font-bold mb-4">Our History</h2>
               <p className="text-muted-foreground leading-relaxed">
-                Founded alongside the university in 1985, the IT Department began as a small team managing a handful of computer labs. Over the decades, we have grown in lockstep with the rapid evolution of technology. From the dial-up era to today's high-speed fiber optic network, our department has been at the forefront of integrating new technologies into the campus experience. We have pioneered e-learning initiatives, built a robust and secure network infrastructure, and empowered countless students and researchers with the tools they need to succeed. Our history is one of continuous adaptation and unwavering commitment to service.
+                {content.about_history}
               </p>
             </div>
             <div className="rounded-lg overflow-hidden shadow-lg">
@@ -131,5 +133,3 @@ export default async function AboutPage() {
     </div>
   );
 }
-
-    

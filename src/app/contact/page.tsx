@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -27,28 +28,34 @@ const formSchema = z.object({
   message: z.string().min(10, "Message must be at least 10 characters.").max(500, "Message must not exceed 500 characters."),
 })
 
-type SiteConfig = {
-  [key: string]: string;
+type ContactInfo = {
+  contact_address: string;
+  contact_phone: string;
+  contact_email: string;
 };
 
 export default function ContactPage() {
   const { toast } = useToast()
-  const [contactInfo, setContactInfo] = useState<SiteConfig>({});
+  const [contactInfo, setContactInfo] = useState<ContactInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchContactInfo = async () => {
       try {
-        const { data, error } = await supabase.from('site_config').select('id, value').in('id', ['contact_address', 'contact_phone', 'contact_email']);
+        const { data, error } = await supabase.from('contact_info').select('id, value');
         if (error) throw error;
         const configObject = (data || []).reduce((acc, item) => {
-          acc[item.id] = item.value;
+          acc[item.id as keyof ContactInfo] = item.value;
           return acc;
-        }, {} as SiteConfig);
+        }, {} as ContactInfo);
         setContactInfo(configObject);
       } catch (error) {
         console.error("Failed to fetch contact info", error);
-        // Fallback or leave empty
+        setContactInfo({
+            contact_address: '123 University Drive, Knowledge City, 54321',
+            contact_phone: '(123) 456-7890',
+            contact_email: 'it-support@university.edu'
+        })
       } finally {
         setLoading(false);
       }
@@ -99,21 +106,21 @@ export default function ContactPage() {
                   <MapPin className="h-6 w-6 text-primary mt-1" />
                   <div>
                     <h3 className="font-semibold">Address</h3>
-                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo.contact_address}</p>
+                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo?.contact_address}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
                   <Phone className="h-6 w-6 text-primary mt-1" />
                   <div>
                     <h3 className="font-semibold">Phone</h3>
-                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo.contact_phone}</p>
+                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo?.contact_phone}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
                   <Mail className="h-6 w-6 text-primary mt-1" />
                   <div>
                     <h3 className="font-semibold">Email</h3>
-                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo.contact_email}</p>
+                    <p className="text-muted-foreground">{loading ? 'Loading...' : contactInfo?.contact_email}</p>
                   </div>
                 </div>
               </div>
@@ -171,5 +178,3 @@ export default function ContactPage() {
     </div>
   )
 }
-
-    
