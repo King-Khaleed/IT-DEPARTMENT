@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useReducer } from "react";
+import { useEffect, useState, useReducer, useRef } from "react";
 import Image from "next/image";
 import { FileUp, Trash2, Edit, PlusCircle, Save } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
@@ -82,8 +82,8 @@ export default function OwnerDashboardPage() {
   const [newsForm, dispatchNewsForm] = useReducer(formReducer, initialNewsState);
   const [courseForm, dispatchCourseForm] = useReducer(formReducer, initialCourseState);
 
-  const heroImageInputRef =  useReducer(() => document.createElement('input'), 0)[0];
-  const hodImageInputRef = useReducer(() => document.createElement('input'), 0)[0];
+  const heroImageInputRef = useRef<HTMLInputElement>(null);
+  const hodImageInputRef = useRef<HTMLInputElement>(null);
 
   const fetchAllData = async () => {
     setLoadingData(true);
@@ -311,7 +311,7 @@ export default function OwnerDashboardPage() {
                         <div className="flex items-center gap-4">
                             <Image src={siteConfig.hero_image_url || 'https://placehold.co/100x56.png'} alt="Hero preview" width={100} height={56} className="rounded-md object-cover border" />
                             <input type="file" ref={heroImageInputRef} className="hidden" accept="image/*" onChange={(e) => handleSiteImageChange(e, 'hero_image_url', 'site-images')} />
-                            <Button variant="outline" onClick={() => heroImageInputRef.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
+                            <Button variant="outline" onClick={() => heroImageInputRef.current?.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
                         </div>
                     </div>
                 </CardContent>
@@ -336,7 +336,7 @@ export default function OwnerDashboardPage() {
                         <div className="flex items-center gap-4">
                              <Image src={siteConfig.hod_image_url || 'https://placehold.co/80x80.png'} alt="HOD preview" width={80} height={80} className="rounded-full object-cover border" />
                              <input type="file" ref={hodImageInputRef} className="hidden" accept="image/*" onChange={(e) => handleSiteImageChange(e, 'hod_image_url', 'site-images')} />
-                             <Button variant="outline" onClick={() => hodImageInputRef.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
+                             <Button variant="outline" onClick={() => hodImageInputRef.current?.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
                         </div>
                     </div>
                 </CardContent>
