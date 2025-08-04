@@ -28,6 +28,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const router = useRouter();
 
   const fetchProfile = async (user: User) => {
+    // The 'owner' is a special role that doesn't exist in the database profiles table.
+    // Handle this case first to avoid an unnecessary and failing database query.
     if (user.email === 'owner@example.com') {
       setProfile({ role: 'owner', fullName: 'Site Owner' });
       return;
@@ -112,5 +114,3 @@ export const useAuth = (): AuthContextType => {
   }
   return context;
 };
-
-    
