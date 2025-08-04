@@ -50,18 +50,18 @@ const formSchema = z.object({
 export default function SignupPage() {
   const { toast } = useToast()
   const router = useRouter()
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
 
-  // Redirect if user is already logged in
+  // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
-    if (user && profile) {
+    if (!loading && user && profile) {
       if (profile.role === 'owner') router.push('/dashboard/owner');
       else if (profile.role === 'admin') router.push('/dashboard/admin');
       else if (profile.role === 'lecturer') router.push('/dashboard/lecturer');
       else if (profile.role === 'student') router.push('/dashboard/student');
       else router.push('/dashboard');
     }
-  }, [user, profile, router]);
+  }, [user, profile, loading, router]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -103,11 +103,10 @@ export default function SignupPage() {
     if(data.user) {
         toast({
             title: "Account Created!",
-            description: "You are now logged in. Redirecting to your dashboard...",
+            description: "You are now being logged in. Redirecting to your dashboard...",
         });
-        // The onAuthStateChange listener in AuthProvider will handle the actual redirect
-        // after it processes the SIGNED_IN event. We just need to refresh to trigger it.
-        router.refresh();
+        // The onAuthStateChange listener in AuthProvider will handle the rest.
+        // No router.push or router.refresh here.
     }
   }
 

@@ -30,18 +30,18 @@ const formSchema = z.object({
 export default function LoginPage() {
   const { toast } = useToast()
   const router = useRouter()
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
 
-  // Redirect if user is already logged in
+  // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
-    if (user && profile) {
+    if (!loading && user && profile) {
       if (profile.role === 'owner') router.push('/dashboard/owner');
       else if (profile.role === 'admin') router.push('/dashboard/admin');
       else if (profile.role === 'lecturer') router.push('/dashboard/lecturer');
       else if (profile.role === 'student') router.push('/dashboard/student');
       else router.push('/dashboard');
     }
-  }, [user, profile, router]);
+  }, [user, profile, loading, router]);
 
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -69,14 +69,13 @@ export default function LoginPage() {
       return
     }
 
-    // The onAuthStateChange listener in AuthProvider will handle the redirect
-    // after state is updated. We don't need to manually push the route here.
+    // The onAuthStateChange listener in AuthProvider will handle the profile fetching
+    // and the useEffect hook above will handle the redirect.
     toast({
       title: "Login Successful!",
       description: "Redirecting to your dashboard...",
     })
-    // The useEffect hook will now handle redirection.
-    router.refresh();
+    // No router.push or router.refresh here.
   }
 
   return (

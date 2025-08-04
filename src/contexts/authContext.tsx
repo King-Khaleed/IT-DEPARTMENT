@@ -27,51 +27,65 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const fetchProfile = async (user: User) => {
-    // The 'owner' is a special role that doesn't exist in the database profiles table.
-    // Handle this case first to avoid an unnecessary and failing database query.
-    if (user.email === 'owner@example.com') {
-      setProfile({ role: 'owner', fullName: 'Site Owner' });
-      return;
-    }
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('role, full_name')
-        .eq('id', user.id)
-        .single();
-      if (error) throw error;
-      if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
-    } catch (error) {
-      console.error('Error fetching profile:', error);
-      setProfile(null);
-    }
-  };
-
   useEffect(() => {
-    setLoading(true);
-    const getInitialSession = async () => {
+    const fetchSessionAndProfile = async () => {
+      setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
+      
       if (session) {
         setUser(session.user);
-        await fetchProfile(session.user);
+        
+        if (session.user.email === 'owner@example.com') {
+          setProfile({ role: 'owner', fullName: 'Site Owner' });
+        } else {
+          try {
+            const { data, error } = await supabase
+              .from('profiles')
+              .select('role, full_name')
+              .eq('id', session.user.id)
+              .single();
+            if (error) throw error;
+            if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
+            else setProfile(null)
+          } catch (error) {
+            console.error('Error fetching profile:', error);
+            setProfile(null);
+          }
+        }
       }
       setLoading(false);
     };
-    getInitialSession();
+
+    fetchSessionAndProfile();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event: AuthChangeEvent, session: Session | null) => {
+      async (event, session) => {
         setLoading(true);
         const currentUser = session?.user ?? null;
         setUser(currentUser);
 
         if (currentUser) {
-          await fetchProfile(currentUser);
-          if (event === 'SIGNED_IN') {
-             // Let the dashboard redirector handle it
-             router.push('/dashboard');
-          }
+            // Small delay to prevent race conditions on signup
+            await new Promise(res => setTimeout(res, 400));
+            if (currentUser.email === 'owner@example.com') {
+                setProfile({ role: 'owner', fullName: 'Site Owner' });
+            } else {
+                 try {
+                    const { data, error } = await supabase
+                        .from('profiles')
+                        .select('role, full_name')
+                        .eq('id', currentUser.id)
+                        .single();
+
+                    if (error) throw error;
+                    if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
+                    else setProfile(null)
+
+                 } catch(error) {
+                    console.error("Error fetching profile on auth change:", error);
+                    setProfile(null);
+                 }
+            }
         } else {
           setProfile(null);
         }
@@ -82,20 +96,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, [router]);
+  }, []);
 
 
   const signOut = async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error("Error during sign out process:", error);
-    } finally {
-      setUser(null);
-      setProfile(null);
-      router.push('/');
-      router.refresh(); // Ensures state is cleared everywhere
-    }
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    router.push('/login');
+    router.refresh();
   };
 
   const value = { user, profile, loading, signOut };
