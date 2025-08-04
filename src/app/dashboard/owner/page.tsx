@@ -106,7 +106,7 @@ export default function OwnerDashboardPage() {
             supabase.from('news_items').select('*').order('date', { ascending: false }),
             supabase.from('gallery_images').select('*').order('created_at', { ascending: false }),
             supabase.from('staff_members').select('*'),
-            supabase.from('courses').select('*'),
+            supabase.from('courses').select('*'), // Simplified query
             supabase.from('site_config').select('*'),
             supabase.from('profiles').select('id, full_name').eq('role', 'lecturer'),
             supabase.from('contact_info').select('*')
@@ -141,7 +141,7 @@ export default function OwnerDashboardPage() {
             console.error('Error fetching contact info:', contactRes.error);
         } else {
             const contactObject = (contactRes.data || []).reduce((acc, item) => {
-                acc[item.id] = item.value;
+                acc[item.id as keyof typeof initialContactState] = item.value;
                 return acc;
             }, {} as typeof initialContactState);
             dispatchContactForm({type: 'RESET_FORM', initialState: contactObject });
@@ -646,3 +646,5 @@ export default function OwnerDashboardPage() {
     </div>
   );
 }
+
+    
