@@ -35,15 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-
-// Import mock data for fallback
-import { 
-    newsItems as mockNews,
-    galleryImages as mockGallery,
-    staffMembers as mockStaff,
-    courses as mockCourses,
-    documents as mockDocuments
-} from "@/lib/data";
+import { documents as mockDocuments, newsItems as mockNews, galleryImages as mockGallery, staffMembers as mockStaff, courses as mockCourses } from "@/lib/data";
 
 
 type SiteConfig = {
@@ -56,11 +48,11 @@ export default function OwnerDashboardPage() {
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
-  const [news, setNews] = useState<NewsItem[]>(mockNews);
-  const [gallery, setGallery] = useState<GalleryImage[]>(mockGallery);
-  const [staff, setStaff] = useState<StaffMember[]>(mockStaff);
-  const [documents, setDocuments] = useState<Document[]>(mockDocuments);
-  const [courses, setCourses] = useState<Course[]>(mockCourses);
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>({});
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -79,19 +71,19 @@ export default function OwnerDashboardPage() {
             supabase.from('site_config').select('*')
         ]);
 
-        if (newsRes.error) { console.error('Error fetching news:', newsRes.error); } 
+        if (newsRes.error) { console.error('Error fetching news:', newsRes.error); setNews(mockNews); } 
         else { setNews(newsRes.data || []); }
 
-        if (galleryRes.error) { console.error('Error fetching gallery:', galleryRes.error); }
+        if (galleryRes.error) { console.error('Error fetching gallery:', galleryRes.error); setGallery(mockGallery); }
         else { setGallery(galleryRes.data || []); }
       
-        if (staffRes.error) { console.error('Error fetching staff:', staffRes.error); }
+        if (staffRes.error) { console.error('Error fetching staff:', staffRes.error); setStaff(mockStaff); }
         else { setStaff(staffRes.data || []); }
 
-        if (documentsRes.error) { console.error('Error fetching documents:', documentsRes.error); }
+        if (documentsRes.error) { console.error('Error fetching documents:', documentsRes.error); setDocuments(mockDocuments); }
         else { setDocuments(documentsRes.data || []); }
 
-        if (coursesRes.error) { console.error('Error fetching courses:', coursesRes.error); }
+        if (coursesRes.error) { console.error('Error fetching courses:', coursesRes.error); setCourses(mockCourses); }
         else { setCourses(coursesRes.data || []); }
         
         if (configRes.error) { 
@@ -147,7 +139,12 @@ export default function OwnerDashboardPage() {
         cacheControl: '3600',
         upsert: true,
     });
-    if (error) throw error;
+    if (error) {
+      if (error.message.includes("Bucket not found")) {
+          throw new Error(`Storage bucket '${bucket}' not found. Please create it in your Supabase dashboard.`);
+      }
+      throw error;
+    }
 
     const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(data.path);
     return publicUrl;
@@ -181,10 +178,10 @@ export default function OwnerDashboardPage() {
       const filePath = `public/gallery-${Date.now()}`;
       const publicUrl = await handleImageUpload(file, 'gallery', filePath);
 
-      const { data, error } = await supabase.from('gallery_images').insert({ src: publicUrl, alt: 'Gallery Image' }).select();
+      const { data, error } = await supabase.from('gallery_images').insert({ src: publicUrl, alt: 'Gallery Image' }).select().single();
       if (error) throw error;
       
-      setGallery(prev => [data[0], ...prev]);
+      setGallery(prev => [data, ...prev]);
       toast({ title: "Image Uploaded", description: "New image added to the gallery." });
 
     } catch(error: any) {
@@ -195,7 +192,6 @@ export default function OwnerDashboardPage() {
   const handleDeleteGalleryImage = async (image: GalleryImage) => {
     if (profile?.role !== 'owner') return;
     try {
-        // Extract file path from URL
         const filePath = image.src.split('/gallery/')[1];
         if (!filePath) throw new Error("Invalid file path in URL");
 
@@ -575,4 +571,3 @@ export default function OwnerDashboardPage() {
     </div>
   );
 }
-

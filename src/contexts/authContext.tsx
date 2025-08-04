@@ -41,7 +41,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event: AuthChangeEvent, session: Session | null) => {
-        setLoading(true); // Set loading to true while we process the change
+        setLoading(true); 
         const currentUser = session?.user ?? null;
         setUser(currentUser);
 
@@ -102,13 +102,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
         const { error } = await supabase.auth.signOut();
         if (error) {
-            // Log the error but don't block the sign-out process
             console.error("Error signing out from Supabase:", error);
         }
     } catch (error) {
         console.error("Error during sign out process:", error);
     } finally {
-        // These should always run to clear client state and redirect
         setUser(null);
         setProfile(null);
         router.push('/');
