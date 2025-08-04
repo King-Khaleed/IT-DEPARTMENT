@@ -1,4 +1,5 @@
 
+
 export type NewsItem = {
   id?: number;
   slug: string;
@@ -18,6 +19,7 @@ export type Course = {
   code: string;
   fullDescription: string;
   lecturer_id?: string | null;
+  profiles?: { full_name: string } | null;
 };
 
 export type StaffMember = {
@@ -104,3 +106,5 @@ export const documents: Document[] = [
 export const courseMaterials: CourseMaterial[] = [
     { id: 1, course_id: 1, title: 'Mock Syllabus', file_url: '#', file_path: '', uploaded_at: new Date().toISOString(), lecturer_id: '', courses: { title: 'Intro to Programming' } }
 ];
+
+    
