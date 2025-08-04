@@ -65,8 +65,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser(currentUser);
 
         if (currentUser) {
-            // Small delay to prevent race conditions on signup
-            await new Promise(res => setTimeout(res, 400));
             if (currentUser.email === 'owner@example.com') {
                 setProfile({ role: 'owner', fullName: 'Site Owner' });
             } else {
