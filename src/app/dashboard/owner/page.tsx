@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -9,23 +10,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useRef, useReducer } from "react";
+import { useEffect, useState, useReducer } from "react";
 import Image from "next/image";
 import { FileUp, Trash2, Edit, PlusCircle, Save } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { GalleryImage, NewsItem, StaffMember, Document, Course } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Table,
   TableBody,
@@ -69,7 +60,7 @@ const formReducer = (state: any, action: any) => {
 
 const initialStaffState = { name: '', title: '', email: '', file: null, imageUrl: '', isEditing: false, id: null };
 const initialNewsState = { title: '', excerpt: '', content: '', file: null, imageUrl: '', isEditing: false, id: null };
-const initialCourseState = { title: '', code: '', credits: 3, description: '', fullDescription: '', lecturer_id: '', isEditing: false, id: null };
+const initialCourseState = { id: null, title: '', code: '', credits: 3, description: '', fullDescription: '', lecturer_id: '', isEditing: false };
 
 
 export default function OwnerDashboardPage() {
@@ -91,11 +82,8 @@ export default function OwnerDashboardPage() {
   const [newsForm, dispatchNewsForm] = useReducer(formReducer, initialNewsState);
   const [courseForm, dispatchCourseForm] = useReducer(formReducer, initialCourseState);
 
-  const galleryFileInputRef = useRef<HTMLInputElement>(null);
-  const hodImageInputRef = useRef<HTMLInputElement>(null);
-  const heroImageInputRef = useRef<HTMLInputElement>(null);
-  const staffImageInputRef = useRef<HTMLInputElement>(null);
-  const newsImageInputRef = useRef<HTMLInputElement>(null);
+  const heroImageInputRef =  useReducer(() => document.createElement('input'), 0)[0];
+  const hodImageInputRef = useReducer(() => document.createElement('input'), 0)[0];
 
   const fetchAllData = async () => {
     setLoadingData(true);
@@ -105,7 +93,7 @@ export default function OwnerDashboardPage() {
             supabase.from('gallery_images').select('*').order('created_at', { ascending: false }),
             supabase.from('staff_members').select('*'),
             supabase.from('documents').select('*').order('date', { ascending: false }),
-            supabase.from('courses').select('*, profiles(full_name)'),
+            supabase.from('courses').select('*'),
             supabase.from('site_config').select('*'),
             supabase.from('profiles').select('id, full_name').eq('role', 'lecturer')
         ]);
@@ -207,7 +195,7 @@ export default function OwnerDashboardPage() {
     if (formState.file && storage) {
         try {
             const filePath = `${storage.folder}/${formState.title?.replace(/\s+/g, '-') || 'file'}-${Date.now()}`;
-            imageUrl = await handleImageUpload(formState.file, storage.bucket, filePath);
+            imageUrl = await handleImageUpload(formState.file, 'site-images', filePath);
         } catch(error: any) {
             toast({ title: "Image Upload Failed", description: error.message, variant: 'destructive' });
             return;
@@ -216,15 +204,20 @@ export default function OwnerDashboardPage() {
     
     const { file, isEditing, id, ...dbData } = formState;
     if (imageUrl) dbData.imageUrl = imageUrl;
-    dbData.slug = dbData.title.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
-
+    
+    if (dbData.title) {
+      dbData.slug = dbData.title.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
+    } else if (dbData.code) {
+      dbData.slug = dbData.code.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
+    }
+    
     try {
         let error;
         if(isEditing) {
             const { error: updateError } = await supabase.from(tableName).update(dbData).eq(idField, id);
             error = updateError;
         } else {
-            const { error: insertError } = await supabase.from(tableName).insert(dbData);
+            const { error: insertError } = await supabase.from(tableName).insert(dbData).select();
             error = insertError;
         }
         if (error) throw error;
@@ -246,6 +239,11 @@ export default function OwnerDashboardPage() {
     } catch(error: any) {
         toast({ title: "Deletion Failed", description: error.message, variant: "destructive" });
     }
+  }
+
+  const getLecturerName = (lecturerId: string | null | undefined) => {
+    if (!lecturerId) return 'N/A';
+    return lecturers.find(l => l.id === lecturerId)?.full_name || 'N/A';
   }
 
 
@@ -313,7 +311,7 @@ export default function OwnerDashboardPage() {
                         <div className="flex items-center gap-4">
                             <Image src={siteConfig.hero_image_url || 'https://placehold.co/100x56.png'} alt="Hero preview" width={100} height={56} className="rounded-md object-cover border" />
                             <input type="file" ref={heroImageInputRef} className="hidden" accept="image/*" onChange={(e) => handleSiteImageChange(e, 'hero_image_url', 'site-images')} />
-                            <Button variant="outline" onClick={() => heroImageInputRef.current?.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
+                            <Button variant="outline" onClick={() => heroImageInputRef.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
                         </div>
                     </div>
                 </CardContent>
@@ -338,7 +336,7 @@ export default function OwnerDashboardPage() {
                         <div className="flex items-center gap-4">
                              <Image src={siteConfig.hod_image_url || 'https://placehold.co/80x80.png'} alt="HOD preview" width={80} height={80} className="rounded-full object-cover border" />
                              <input type="file" ref={hodImageInputRef} className="hidden" accept="image/*" onChange={(e) => handleSiteImageChange(e, 'hod_image_url', 'site-images')} />
-                             <Button variant="outline" onClick={() => hodImageInputRef.current?.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
+                             <Button variant="outline" onClick={() => hodImageInputRef.click()}><FileUp className="mr-2 h-4 w-4" /> Change</Button>
                         </div>
                     </div>
                 </CardContent>
@@ -448,7 +446,7 @@ export default function OwnerDashboardPage() {
                                 <TableRow key={course.id}>
                                     <TableCell>{course.code}</TableCell>
                                     <TableCell className="font-medium">{course.title}</TableCell>
-                                    <TableCell>{(course as any).profiles?.full_name || 'N/A'}</TableCell>
+                                    <TableCell>{getLecturerName(course.lecturer_id)}</TableCell>
                                     <TableCell className="text-right space-x-2">
                                        <Button variant="ghost" size="icon" onClick={() => dispatchCourseForm({type: 'SET_EDITING', payload: course, id: course.id})}><Edit className="h-4 w-4"/></Button>
                                        <Button variant="destructive" size="icon" onClick={() => handleDelete(course.id!, 'courses')}><Trash2 className="h-4 w-4"/></Button>
@@ -470,4 +468,3 @@ export default function OwnerDashboardPage() {
   );
 }
 
-    
