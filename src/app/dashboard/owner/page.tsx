@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -14,7 +13,7 @@ import { useEffect, useState, useReducer, useRef } from "react";
 import Image from "next/image";
 import { FileUp, Trash2, Edit, PlusCircle, Save, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
-import { GalleryImage, NewsItem, StaffMember, Course, Document as DocType } from "@/lib/data";
+import { GalleryImage, NewsItem, StaffMember, Course } from "@/lib/data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -106,7 +105,7 @@ export default function OwnerDashboardPage() {
             supabase.from('news_items').select('*').order('date', { ascending: false }),
             supabase.from('gallery_images').select('*').order('created_at', { ascending: false }),
             supabase.from('staff_members').select('*'),
-            supabase.from('courses').select('*'), // Simplified query
+            supabase.from('courses').select('*'),
             supabase.from('site_config').select('*'),
             supabase.from('profiles').select('id, full_name').eq('role', 'lecturer'),
             supabase.from('contact_info').select('*')
@@ -144,7 +143,9 @@ export default function OwnerDashboardPage() {
                 acc[item.id as keyof typeof initialContactState] = item.value;
                 return acc;
             }, {} as typeof initialContactState);
-            dispatchContactForm({type: 'RESET_FORM', initialState: contactObject });
+             if (Object.keys(contactObject).length > 0) {
+                dispatchContactForm({type: 'RESET_FORM', initialState: contactObject });
+            }
         }
 
 
