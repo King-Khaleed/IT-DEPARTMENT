@@ -37,8 +37,7 @@ export default function LoginPage() {
   // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
     if (!loading && user && profile) {
-      const role = profile.role || 'student'; // Fallback role
-      router.replace(`/dashboard/${role}`);
+      router.replace(`/dashboard/${profile.role}`);
     }
   }, [user, profile, loading, router]);
 
@@ -74,8 +73,7 @@ export default function LoginPage() {
       title: "Login Successful!",
       description: "Redirecting to your dashboard...",
     })
-    // The onAuthStateChange listener in AuthProvider will handle the profile fetching and redirect.
-    // No need to setIsSubmitting(false) here, as the redirect will unmount the page.
+    // The AuthProvider will handle the redirect.
   }
 
   return (

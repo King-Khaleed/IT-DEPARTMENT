@@ -56,8 +56,7 @@ export default function SignupPage() {
   // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
     if (!loading && user && profile) {
-      const role = profile.role || 'student'; // Fallback role
-      router.replace(`/dashboard/${role}`);
+      router.replace(`/dashboard/${profile.role}`);
     }
   }, [user, profile, loading, router]);
 
@@ -87,7 +86,6 @@ export default function SignupPage() {
         data: {
           full_name: fullName,
           role: role,
-          // Other data can be stored in user_metadata if not in profiles table
           registration_number: values.registrationNumber || null,
           date_of_birth: values.dateOfBirth?.toISOString() || null,
           lecturer_id: values.lecturerId || null,
@@ -111,7 +109,7 @@ export default function SignupPage() {
             title: "Account Created!",
             description: "You are now being logged in. Redirecting to your dashboard...",
         });
-        // The onAuthStateChange listener in AuthProvider will handle the rest.
+        // The AuthProvider will handle the redirect.
     } else {
        toast({
         title: "Verification Required",
