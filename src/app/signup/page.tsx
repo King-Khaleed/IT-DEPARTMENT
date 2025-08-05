@@ -66,6 +66,7 @@ export default function SignupPage() {
 
     // The 'options.data' object will be available in the database trigger.
     // This is the secure way to pass additional user data on signup.
+    // **FIX:** Keys must match the expected keys in the trigger (snake_case).
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
