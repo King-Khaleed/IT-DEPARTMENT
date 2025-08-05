@@ -44,13 +44,13 @@ export function Header() {
   }, []);
   
   const getInitials = () => {
-    if (profile?.fullName) {
-      return profile.fullName.charAt(0).toUpperCase();
+    if (profile?.full_name) {
+      return profile.full_name.charAt(0).toUpperCase();
     }
     if (user?.email) {
       return user.email.charAt(0).toUpperCase();
     }
-    return 'U';
+    return "?";
   }
 
   return (
@@ -91,7 +91,7 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={user.user_metadata?.avatar_url} alt={profile.fullName} />
+                    <AvatarImage src={user.user_metadata?.avatar_url} alt={profile.full_name} />
                     <AvatarFallback>{getInitials()}</AvatarFallback>
                   </Avatar>
                 </Button>
@@ -99,7 +99,7 @@ export function Header() {
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{profile.fullName}</p>
+                    <p className="text-sm font-medium leading-none">{profile.full_name}</p>
                     <p className="text-xs leading-none text-muted-foreground">
                       {user.email}
                     </p>
@@ -140,15 +140,15 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-[250px] p-4 flex flex-col">
                 <SheetHeader>
-                    <SheetTitle className="sr-only">Main Menu</SheetTitle>
-                    <div className="mb-8">
-                      <SheetClose asChild>
-                          <Link href="/" className="flex items-center gap-2">
-                              <University className="h-6 w-6 text-primary" />
-                              <span className="text-lg font-bold font-headline">IT Department</span>
-                          </Link>
-                      </SheetClose>
-                    </div>
+                  <SheetTitle className="sr-only">Main Menu</SheetTitle>
+                  <div className="mb-8">
+                    <SheetClose asChild>
+                        <Link href="/" className="flex items-center gap-2">
+                            <University className="h-6 w-6 text-primary" />
+                            <span className="text-lg font-bold font-headline">IT Department</span>
+                        </Link>
+                    </SheetClose>
+                  </div>
                 </SheetHeader>
               <nav className="flex flex-col gap-4 flex-grow">
                 {navLinks.map((link) => (
@@ -175,7 +175,7 @@ export function Header() {
                      <Skeleton className="h-10 w-full rounded-md" />
                 ) : user && profile ? (
                     <div className="text-center">
-                        <p className="font-semibold">{profile.fullName}</p>
+                        <p className="font-semibold">{profile.full_name}</p>
                         <p className="text-sm text-muted-foreground mb-2">{user.email}</p>
                         <Button onClick={signOut} className="w-full">Sign Out</Button>
                     </div>

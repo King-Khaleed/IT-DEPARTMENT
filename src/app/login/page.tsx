@@ -29,19 +29,10 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const { toast } = useToast()
-  const router = useRouter()
-  const { user, profile, loading } = useAuth();
+  const { user, loading, profile } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-
-  // Redirect if user is already logged in and profile is loaded
-  useEffect(() => {
-    if (!loading && user && profile) {
-      router.replace(`/dashboard/${profile.role}`);
-    }
-  }, [user, profile, loading, router]);
-
-
+  const router = useRouter();
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -49,6 +40,14 @@ export default function LoginPage() {
       password: "",
     },
   })
+
+  // This effect handles redirection after the profile is loaded by the AuthProvider
+  useEffect(() => {
+    if (!loading && user && profile) {
+      router.replace(`/dashboard`);
+    }
+  }, [user, profile, loading, router]);
+
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
@@ -73,7 +72,16 @@ export default function LoginPage() {
       title: "Login Successful!",
       description: "Redirecting to your dashboard...",
     })
-    // The AuthProvider will handle the redirect.
+    // AuthProvider will now handle profile fetching and redirection.
+  }
+
+  // Prevent rendering the form if the user is already logged in and being redirected.
+  if (loading || (user && profile)) {
+    return (
+        <div className="flex justify-center items-center h-screen">
+          <p>Loading...</p>
+        </div>
+    );
   }
 
   return (

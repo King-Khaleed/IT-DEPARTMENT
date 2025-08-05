@@ -56,7 +56,7 @@ export default function SignupPage() {
   // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
     if (!loading && user && profile) {
-      router.replace(`/dashboard/${profile.role}`);
+      router.replace(`/dashboard`);
     }
   }, [user, profile, loading, router]);
 
@@ -86,6 +86,7 @@ export default function SignupPage() {
         data: {
           full_name: fullName,
           role: role,
+          // Pass role-specific data in metadata
           registration_number: values.registrationNumber || null,
           date_of_birth: values.dateOfBirth?.toISOString() || null,
           lecturer_id: values.lecturerId || null,
@@ -215,6 +216,14 @@ export default function SignupPage() {
       default:
         return null;
     }
+  }
+  
+  if (loading || (user && profile)) {
+    return (
+        <div className="flex justify-center items-center h-screen">
+          <p>Loading...</p>
+        </div>
+    );
   }
 
   return (
