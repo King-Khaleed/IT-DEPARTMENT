@@ -227,10 +227,14 @@ export default function OwnerDashboardPage() {
     event.preventDefault();
     if (!user) return;
     
-    let finalImageUrl = formState.image_url;
+    // Use `imageUrl` for staff, and `image_url` for news
+    const imageUrlField = tableName === 'staff_members' ? 'imageUrl' : 'image_url';
+    let finalImageUrl = formState[imageUrlField];
+    
     if (formState.file && storage) {
         try {
-            const filePath = `${storage.folder}/${formState.title?.replace(/\s+/g, '-') || 'file'}-${Date.now()}`;
+            const fileName = formState.title || formState.name || 'file';
+            const filePath = `${storage.folder}/${fileName.replace(/\s+/g, '-')}-${Date.now()}`;
             finalImageUrl = await handleImageUpload(formState.file, storage.bucket, filePath);
         } catch(error: any) {
             toast({ title: "Image Upload Failed", description: error.message, variant: 'destructive' });
@@ -240,16 +244,17 @@ export default function OwnerDashboardPage() {
     
     const { file, isEditing, id, ...dbData } = formState;
     if (finalImageUrl) {
-        dbData.image_url = finalImageUrl; 
+        dbData[imageUrlField] = finalImageUrl;
     }
     
     // Add date for new news articles
     if (tableName === 'news_items' && !isEditing) {
         dbData.date = new Date().toISOString();
     }
-    
-    if (dbData.title) {
-      dbData.slug = dbData.title.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
+
+    const titleOrName = dbData.title || dbData.name;
+    if (titleOrName) {
+      dbData.slug = titleOrName.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
     } else if (dbData.code) {
       dbData.slug = dbData.code.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
     }
@@ -304,12 +309,18 @@ export default function OwnerDashboardPage() {
     }
   }
 
-  const handleDelete = async (id: number | string, tableName: string, idField: string = 'id', storagePath?: string) => {
+  const handleDelete = async (id: number | string, tableName: string, idField: string = 'id', imageUrl?: string | null) => {
     try {
-        if(storagePath) {
-          const path = storagePath.includes('site-images/') ? storagePath.split('/site-images/')[1] : storagePath;
-          const { error: storageError } = await supabase.storage.from('site-images').remove([path]);
-          if(storageError) console.error("Could not delete file from storage, but proceeding with DB deletion:", storageError.message);
+        if (imageUrl) {
+            const bucket = 'site-images';
+            // Extract path from the full URL.
+            const path = new URL(imageUrl).pathname.split(`/${bucket}/`)[1];
+            if (path) {
+                const { error: storageError } = await supabase.storage.from(bucket).remove([path]);
+                if (storageError) {
+                    console.error("Could not delete file from storage, but proceeding with DB deletion:", storageError.message);
+                }
+            }
         }
         const { error } = await supabase.from(tableName).delete().eq(idField, id);
         if (error) throw error;
@@ -483,7 +494,7 @@ export default function OwnerDashboardPage() {
                         <TableCell>{member.email}</TableCell>
                         <TableCell className="text-right space-x-2">
                            <Button variant="ghost" size="icon" onClick={() => dispatchStaffForm({type: 'SET_EDITING', payload: member, id: member.id})}><Edit className="h-4 w-4"/></Button>
-                           <Button variant="destructive" size="icon" onClick={() => handleDelete(member.id!, 'staff_members', 'id', member.imageUrl.split('/').pop())}><Trash2 className="h-4 w-4"/></Button>
+                           <Button variant="destructive" size="icon" onClick={() => handleDelete(member.id!, 'staff_members', 'id', member.imageUrl)}><Trash2 className="h-4 w-4"/></Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -607,10 +618,7 @@ export default function OwnerDashboardPage() {
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => {
-                                const path = image.src.split('/site-images/')[1];
-                                handleDelete(image.id, 'gallery_images', 'id', path);
-                              }} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                              <AlertDialogAction onClick={() => handleDelete(image.id, 'gallery_images', 'id', image.src)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
