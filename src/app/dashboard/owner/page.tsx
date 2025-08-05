@@ -82,7 +82,7 @@ export default function OwnerDashboardPage() {
   const [loadingData, setLoadingData] = useState(true);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
-  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>(([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>({});
   const [lecturers, setLecturers] = useState<Lecturer[]>([]);
@@ -354,7 +354,7 @@ export default function OwnerDashboardPage() {
       </div>
       
       <Tabs defaultValue="homepage" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="homepage">Homepage</TabsTrigger>
           <TabsTrigger value="about">About Page</TabsTrigger>
           <TabsTrigger value="staff">Staff</TabsTrigger>
@@ -418,7 +418,7 @@ export default function OwnerDashboardPage() {
         
         <TabsContent value="about" className="mt-4 space-y-6">
           <Card>
-            <CardHeader><CardTitle>Mission & Vision Statements</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Mission &amp; Vision Statements</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="mission_statement">Mission Statement</Label>
