@@ -1,3 +1,4 @@
+
 import { NewsItem } from '@/lib/data';
 import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
@@ -45,7 +46,7 @@ export default async function NewsPage() {
             <Card key={item.slug} className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
               <Link href={`/news/${item.slug}`} className="block">
                 <Image
-                  src={item.imageUrl}
+                  src={item.image_url}
                   alt={item.title}
                   data-ai-hint="technology news"
                   width={800}
@@ -86,3 +87,5 @@ export default async function NewsPage() {
     </div>
   );
 }
+
+    

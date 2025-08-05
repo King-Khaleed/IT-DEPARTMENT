@@ -7,7 +7,7 @@ export type NewsItem = {
   date: string;
   excerpt: string;
   content: string;
-  imageUrl: string;
+  image_url: string;
 };
 
 export type Course = {
@@ -68,7 +68,7 @@ export const newsItems: NewsItem[] = [
     date: '2023-10-26',
     excerpt: 'The IT Department is proud to announce a new campus-wide cybersecurity awareness program aimed at protecting our digital community.',
     content: '<p>The IT Department is proud to announce a new campus-wide cybersecurity awareness program aimed at protecting our digital community. This initiative, named "SecureU", will include a series of workshops, online training modules, and phishing simulations throughout the academic year.</p><p>Our goal is to empower every student, faculty, and staff member with the knowledge to identify and avoid cyber threats. "In today\'s digital age, cybersecurity is a shared responsibility," said Dr. Evelyn Reed, Head of the IT Department. "The SecureU program is a critical step in building a more resilient and secure campus network."</p><p>The program kicks off next month with a keynote address from a leading cybersecurity expert. All university members are encouraged to participate.</p>',
-    imageUrl: 'https://placehold.co/800x600.png',
+    image_url: 'https://placehold.co/800x600.png',
   },
 ];
 
@@ -106,5 +106,7 @@ export const documents: Document[] = [
 export const courseMaterials: CourseMaterial[] = [
     { id: 1, course_id: 1, title: 'Mock Syllabus', file_url: '#', file_path: '', uploaded_at: new Date().toISOString(), lecturer_id: '', courses: { title: 'Intro to Programming' } }
 ];
+
+    
 
     

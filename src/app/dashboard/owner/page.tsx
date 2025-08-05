@@ -69,7 +69,7 @@ const formReducer = (state: any, action: any) => {
 }
 
 const initialStaffState = { name: '', title: '', email: '', file: null, imageUrl: '', isEditing: false, id: null };
-const initialNewsState = { title: '', excerpt: '', content: '', file: null, imageUrl: '', isEditing: false, id: null };
+const initialNewsState = { title: '', excerpt: '', content: '', file: null, image_url: '', isEditing: false, id: null };
 const initialCourseState = { id: null, title: '', code: '', credits: 3, description: '', fullDescription: '', lecturer_id: '', isEditing: false };
 const initialGalleryState = { file: null, alt: '', hint: '' };
 const initialContactState = { contact_address: '', contact_phone: '', contact_email: '' };
@@ -227,19 +227,22 @@ export default function OwnerDashboardPage() {
     event.preventDefault();
     if (!user) return;
     
-    let imageUrl = formState.imageUrl;
+    let finalImageUrl = formState.image_url || formState.imageUrl; // Handle both snake_case and camelCase
     if (formState.file && storage) {
         try {
             const filePath = `${storage.folder}/${formState.title?.replace(/\s+/g, '-') || 'file'}-${Date.now()}`;
-            imageUrl = await handleImageUpload(formState.file, storage.bucket, filePath);
+            finalImageUrl = await handleImageUpload(formState.file, storage.bucket, filePath);
         } catch(error: any) {
             toast({ title: "Image Upload Failed", description: error.message, variant: 'destructive' });
             return;
         }
     }
     
-    const { file, isEditing, id, ...dbData } = formState;
-    if (imageUrl) dbData.imageUrl = imageUrl;
+    const { file, isEditing, id, imageUrl, ...dbData } = formState; // remove imageUrl from dbData
+    if (finalImageUrl) {
+        // Use the correct column name for the database
+        dbData.image_url = finalImageUrl; 
+    }
     
     if (dbData.title) {
       dbData.slug = dbData.title.toLowerCase().replace(/\s+/g, '-').slice(0, 50);
@@ -300,7 +303,8 @@ export default function OwnerDashboardPage() {
   const handleDelete = async (id: number | string, tableName: string, idField: string = 'id', storagePath?: string) => {
     try {
         if(storagePath) {
-          const { error: storageError } = await supabase.storage.from('site-images').remove([storagePath]);
+          const path = storagePath.includes('site-images/') ? storagePath.split('/site-images/')[1] : storagePath;
+          const { error: storageError } = await supabase.storage.from('site-images').remove([path]);
           if(storageError) console.error("Could not delete file from storage, but proceeding with DB deletion:", storageError.message);
         }
         const { error } = await supabase.from(tableName).delete().eq(idField, id);
@@ -475,7 +479,7 @@ export default function OwnerDashboardPage() {
                         <TableCell>{member.email}</TableCell>
                         <TableCell className="text-right space-x-2">
                            <Button variant="ghost" size="icon" onClick={() => dispatchStaffForm({type: 'SET_EDITING', payload: member, id: member.id})}><Edit className="h-4 w-4"/></Button>
-                           <Button variant="destructive" size="icon" onClick={() => handleDelete(member.id!, 'staff_members')}><Trash2 className="h-4 w-4"/></Button>
+                           <Button variant="destructive" size="icon" onClick={() => handleDelete(member.id!, 'staff_members', 'id', member.imageUrl.split('/').pop())}><Trash2 className="h-4 w-4"/></Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -510,7 +514,7 @@ export default function OwnerDashboardPage() {
                                     <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
                                     <TableCell className="text-right space-x-2">
                                         <Button variant="ghost" size="icon" onClick={() => dispatchNewsForm({type: 'SET_EDITING', payload: item, id: item.slug})}><Edit className="h-4 w-4"/></Button>
-                                        <Button variant="destructive" size="icon" onClick={() => handleDelete(item.slug, 'news_items', 'slug')}><Trash2 className="h-4 w-4"/></Button>
+                                        <Button variant="destructive" size="icon" onClick={() => handleDelete(item.slug, 'news_items', 'slug', item.image_url)}><Trash2 className="h-4 w-4"/></Button>
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -647,3 +651,5 @@ export default function OwnerDashboardPage() {
     </div>
   );
 }
+
+    

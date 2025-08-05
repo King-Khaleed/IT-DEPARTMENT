@@ -1,3 +1,4 @@
+
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { Calendar, Tag } from 'lucide-react';
@@ -53,7 +54,7 @@ export default async function NewsArticlePage({ params }: Props) {
     <div className="bg-background">
       <header className="relative h-[40vh] min-h-[300px] w-full">
         <Image
-          src={article.imageUrl}
+          src={article.image_url}
           alt={article.title}
           data-ai-hint="technology news"
           fill={true}
@@ -92,3 +93,5 @@ export default async function NewsArticlePage({ params }: Props) {
     </div>
   );
 }
+
+    
