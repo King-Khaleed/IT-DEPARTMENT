@@ -82,7 +82,7 @@ export default function OwnerDashboardPage() {
   const [loadingData, setLoadingData] = useState(true);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
-  const [staff, setStaff] = useState<StaffMember[]>(([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>({});
   const [lecturers, setLecturers] = useState<Lecturer[]>([]);
@@ -647,5 +647,3 @@ export default function OwnerDashboardPage() {
     </div>
   );
 }
-
-    
