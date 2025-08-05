@@ -28,10 +28,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const router = useRouter();
 
   useEffect(() => {
-    const { data: { session } } = supabase.auth.getSessionSync()
-    const currentUser = session?.user ?? null;
-    setUser(currentUser);
-    setLoading(false);
+    const getInitialSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      setLoading(false);
+    };
+
+    getInitialSession();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
@@ -94,7 +98,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     if (!loading && user && profile) {
       const targetPath = `/dashboard/${profile.role}`;
-      if(window.location.pathname !== targetPath) {
+      if(window.location.pathname !== targetPath && !window.location.pathname.startsWith('/dashboard')) {
         router.push(targetPath);
       }
     }
