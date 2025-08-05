@@ -227,7 +227,7 @@ export default function OwnerDashboardPage() {
     event.preventDefault();
     if (!user) return;
     
-    let finalImageUrl = formState.image_url || formState.imageUrl; // Handle both snake_case and camelCase
+    let finalImageUrl = formState.image_url;
     if (formState.file && storage) {
         try {
             const filePath = `${storage.folder}/${formState.title?.replace(/\s+/g, '-') || 'file'}-${Date.now()}`;
@@ -238,10 +238,14 @@ export default function OwnerDashboardPage() {
         }
     }
     
-    const { file, isEditing, id, imageUrl, ...dbData } = formState; // remove imageUrl from dbData
+    const { file, isEditing, id, ...dbData } = formState;
     if (finalImageUrl) {
-        // Use the correct column name for the database
         dbData.image_url = finalImageUrl; 
+    }
+    
+    // Add date for new news articles
+    if (tableName === 'news_items' && !isEditing) {
+        dbData.date = new Date().toISOString();
     }
     
     if (dbData.title) {
