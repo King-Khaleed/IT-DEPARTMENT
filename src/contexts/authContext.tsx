@@ -24,19 +24,54 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true); // Start as true
+  const [loading, setLoading] = useState(true); // Always start true
   const router = useRouter();
 
+  // Function to fetch profile from the database
+  const fetchProfile = async (user: User | null) => {
+    if (!user) {
+        setProfile(null);
+        return;
+    }
+    try {
+        const { data, error } = await supabase
+            .from('profiles')
+            .select('role, full_name')
+            .eq('id', user.id)
+            .single();
+
+        if (error) {
+          // This can happen if the profile is not yet created by the trigger.
+          // It's not a critical app failure, so we log it and continue.
+          console.warn('Could not fetch profile:', error.message);
+          setProfile(null);
+          return;
+        }
+        
+        if (data) {
+           setProfile({ role: data.role as Role, fullName: data.full_name });
+        } else {
+           // This case is important for when a user exists in auth but not profiles yet
+           console.warn(`No profile found in database for user ${user.id}`);
+           setProfile(null);
+        }
+    } catch (error) {
+        console.error('Error fetching profile:', error);
+        setProfile(null);
+    }
+  };
+
+
   useEffect(() => {
-    // 1. Initial check for session on component mount
+    // 1. Get initial session
     const getInitialSession = async () => {
+      setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
         await fetchProfile(currentUser);
       }
-      // This is the only place we should set loading to false.
       setLoading(false);
     };
 
@@ -47,18 +82,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       async (event, session) => {
         const currentUser = session?.user ?? null;
         setUser(currentUser);
-        if (currentUser) {
-            // Give Supabase a moment to propagate the session before fetching profile
-            await fetchProfile(currentUser);
-        } else {
-            setProfile(null);
-        }
 
-        // Redirect on sign-in/sign-out
-        if (event === "SIGNED_IN") {
-            // The redirect will be handled by pages now, based on profile.
-        } else if (event === "SIGNED_OUT") {
-            router.push('/login');
+        if (currentUser) {
+          setLoading(true);
+          await fetchProfile(currentUser);
+          setLoading(false);
+        } else {
+          setProfile(null);
+        }
+        
+        if (event === "SIGNED_OUT") {
+          router.push('/login');
         }
       }
     );
@@ -66,53 +100,33 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, []);
-
-  // Function to fetch profile and set state
-  const fetchProfile = async (user: User | null) => {
-      if (!user) {
-          setProfile(null);
-          return;
-      }
-
-      try {
-          const { data, error } = await supabase
-              .from('profiles')
-              .select('role, full_name')
-              .eq('id', user.id)
-              .single();
-
-          if (error) throw error;
-          
-          if (data) {
-             setProfile({ role: data.role as Role, fullName: data.full_name });
-          }
-          else setProfile(null)
-      } catch (error) {
-          console.error('Error fetching profile:', error);
-          setProfile(null);
-      }
-    };
+  }, []); // Run only once on mount
+  
+  // Effect to handle redirection after profile is loaded
+  useEffect(() => {
+    if (!loading && user && profile) {
+      const targetPath = `/dashboard/${profile.role}`;
+      // Use replace to avoid the login page being in the history stack
+      router.replace(targetPath);
+    }
+  }, [user, profile, loading, router]);
 
 
   const signOut = async () => {
-    setLoading(true);
     await supabase.auth.signOut();
-    // The onAuthStateChange listener will handle setting user and profile to null
-    // It will also handle the redirect.
-    // Let's ensure a clean state immediately though
-    setUser(null);
-    setProfile(null);
-    router.push('/login');
-    setLoading(false);
+    // The onAuthStateChange listener will handle setting user/profile to null and redirecting
   };
 
   const value = { user, profile, loading, signOut };
+  
+  if (loading) {
+    return (
+        <div className="flex justify-center items-center h-screen bg-background">
+            <p className="text-lg text-muted-foreground">Loading your dashboard...</p>
+        </div>
+    )
+  }
 
-  // While loading, you might want to show a global spinner
-  // or a blank page, but not the whole layout to prevent flickering.
-  // For now, returning children and letting individual pages handle their loading state
-  // is fine, especially since loading is now more reliable.
   return (
     <AuthContext.Provider value={value}>
       {children}

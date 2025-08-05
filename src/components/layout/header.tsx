@@ -18,6 +18,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/authContext';
+import { Skeleton } from '../ui/skeleton';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -41,6 +42,16 @@ export function Header() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+  
+  const getInitials = () => {
+    if (profile?.fullName) {
+      return profile.fullName.charAt(0).toUpperCase();
+    }
+    if (user?.email) {
+      return user.email.charAt(0).toUpperCase();
+    }
+    return 'U';
+  }
 
   return (
     <header
@@ -74,21 +85,21 @@ export function Header() {
         {/* Auth Buttons */}
         <div className="hidden md:flex items-center gap-2">
           {loading ? (
-             <div className="h-10 w-24 bg-muted/50 animate-pulse rounded-md" />
-          ) : user ? (
+             <Skeleton className="h-10 w-28 rounded-md" />
+          ) : user && profile ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={user.user_metadata?.avatar_url} alt={profile?.fullName ?? ''} />
-                    <AvatarFallback>{profile?.fullName?.charAt(0) ?? 'U'}</AvatarFallback>
+                    <AvatarImage src={user.user_metadata?.avatar_url} alt={profile.fullName} />
+                    <AvatarFallback>{getInitials()}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{profile?.fullName}</p>
+                    <p className="text-sm font-medium leading-none">{profile.fullName}</p>
                     <p className="text-xs leading-none text-muted-foreground">
                       {user.email}
                     </p>
@@ -96,7 +107,7 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
+                  <Link href={`/dashboard/${profile.role}`}><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut}>
@@ -150,18 +161,18 @@ export function Header() {
                     </Link>
                   </SheetClose>
                 ))}
-                 {user && (
+                 {user && profile && (
                     <SheetClose asChild>
-                        <Link href="/dashboard" className={cn( 'text-lg font-medium transition-colors hover:text-primary', pathname.startsWith('/dashboard') ? 'text-primary' : 'text-foreground' )}>Dashboard</Link>
+                        <Link href={`/dashboard/${profile.role}`} className={cn( 'text-lg font-medium transition-colors hover:text-primary', pathname.startsWith('/dashboard') ? 'text-primary' : 'text-foreground' )}>Dashboard</Link>
                     </SheetClose>
                 )}
               </nav>
                <div className="mt-auto">
                 {loading ? (
-                     <div className="h-10 w-full bg-muted/50 animate-pulse rounded-md" />
-                ) : user ? (
+                     <Skeleton className="h-10 w-full rounded-md" />
+                ) : user && profile ? (
                     <div className="text-center">
-                        <p className="font-semibold">{profile?.fullName}</p>
+                        <p className="font-semibold">{profile.fullName}</p>
                         <p className="text-sm text-muted-foreground mb-2">{user.email}</p>
                         <Button onClick={signOut} className="w-full">Sign Out</Button>
                     </div>

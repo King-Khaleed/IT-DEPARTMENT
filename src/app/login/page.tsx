@@ -20,7 +20,7 @@ import { supabase } from "@/lib/supabaseClient"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useAuth } from "@/contexts/authContext"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
@@ -31,15 +31,14 @@ export default function LoginPage() {
   const { toast } = useToast()
   const router = useRouter()
   const { user, profile, loading } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
 
   // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
     if (!loading && user && profile) {
-      if (profile.role === 'owner') router.push('/dashboard/owner');
-      else if (profile.role === 'admin') router.push('/dashboard/admin');
-      else if (profile.role === 'lecturer') router.push('/dashboard/lecturer');
-      else if (profile.role === 'student') router.push('/dashboard/student');
-      else router.push('/dashboard');
+      const role = profile.role || 'student'; // Fallback role
+      router.replace(`/dashboard/${role}`);
     }
   }, [user, profile, loading, router]);
 
@@ -53,6 +52,7 @@ export default function LoginPage() {
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
     const { email, password } = values
 
     const { error } = await supabase.auth.signInWithPassword({
@@ -66,16 +66,16 @@ export default function LoginPage() {
         description: error.message,
         variant: "destructive",
       })
+      setIsSubmitting(false);
       return
     }
 
-    // The onAuthStateChange listener in AuthProvider will handle the profile fetching
-    // and the useEffect hook above will handle the redirect.
     toast({
       title: "Login Successful!",
       description: "Redirecting to your dashboard...",
     })
-    // No router.push or router.refresh here.
+    // The onAuthStateChange listener in AuthProvider will handle the profile fetching and redirect.
+    // No need to setIsSubmitting(false) here, as the redirect will unmount the page.
   }
 
   return (
@@ -115,7 +115,9 @@ export default function LoginPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full">Log In</Button>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? "Logging in..." : "Log In"}
+                </Button>
               </form>
             </Form>
             <p className="text-center text-sm text-muted-foreground mt-6">

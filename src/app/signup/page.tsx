@@ -32,7 +32,7 @@ import { Calendar } from "@/components/ui/calendar"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/authContext"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters."),
@@ -51,15 +51,13 @@ export default function SignupPage() {
   const { toast } = useToast()
   const router = useRouter()
   const { user, profile, loading } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
     if (!loading && user && profile) {
-      if (profile.role === 'owner') router.push('/dashboard/owner');
-      else if (profile.role === 'admin') router.push('/dashboard/admin');
-      else if (profile.role === 'lecturer') router.push('/dashboard/lecturer');
-      else if (profile.role === 'student') router.push('/dashboard/student');
-      else router.push('/dashboard');
+      const role = profile.role || 'student'; // Fallback role
+      router.replace(`/dashboard/${role}`);
     }
   }, [user, profile, loading, router]);
 
@@ -78,8 +76,10 @@ export default function SignupPage() {
   const selectedRole = form.watch("role");
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
     const { email, password, fullName, role } = values
 
+    // These options will be picked up by the database trigger
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -87,7 +87,7 @@ export default function SignupPage() {
         data: {
           full_name: fullName,
           role: role,
-          // Send null for optional fields if they are empty
+          // Other data can be stored in user_metadata if not in profiles table
           registration_number: values.registrationNumber || null,
           date_of_birth: values.dateOfBirth?.toISOString() || null,
           lecturer_id: values.lecturerId || null,
@@ -102,6 +102,7 @@ export default function SignupPage() {
         description: error.message,
         variant: "destructive",
       })
+      setIsSubmitting(false);
       return
     }
 
@@ -111,6 +112,12 @@ export default function SignupPage() {
             description: "You are now being logged in. Redirecting to your dashboard...",
         });
         // The onAuthStateChange listener in AuthProvider will handle the rest.
+    } else {
+       toast({
+        title: "Verification Required",
+        description: "Please check your email to verify your account.",
+      })
+      setIsSubmitting(false);
     }
   }
 
@@ -285,7 +292,9 @@ export default function SignupPage() {
                   )}
                 />
                 {renderRoleSpecificFields()}
-                <Button type="submit" className="w-full !mt-6">Create Account</Button>
+                <Button type="submit" className="w-full !mt-6" disabled={isSubmitting}>
+                    {isSubmitting ? "Creating account..." : "Create Account"}
+                </Button>
               </form>
             </Form>
              <p className="text-center text-sm text-muted-foreground mt-6">
