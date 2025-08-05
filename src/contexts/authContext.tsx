@@ -28,66 +28,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const router = useRouter();
 
   useEffect(() => {
-    const fetchSessionAndProfile = async () => {
-      setLoading(true);
+    // Check for an active session on initial load
+    const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      
       if (session) {
         setUser(session.user);
-        
-        if (session.user.email === 'owner@example.com') {
-          setProfile({ role: 'owner', fullName: 'Site Owner' });
-        } else {
-          try {
-            const { data, error } = await supabase
-              .from('profiles')
-              .select('role, full_name')
-              .eq('id', session.user.id)
-              .single();
-            if (error) throw error;
-            if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
-            else setProfile(null)
-          } catch (error) {
-            console.error('Error fetching profile:', error);
-            setProfile(null);
-          }
-        }
+        await fetchProfile(session.user);
       }
-      setLoading(false);
+      setLoading(false); // Set loading to false after the initial check is complete
     };
+    
+    getInitialSession();
 
-    fetchSessionAndProfile();
-
+    // Set up a listener for authentication state changes
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        setLoading(true);
         const currentUser = session?.user ?? null;
         setUser(currentUser);
-
         if (currentUser) {
-            if (currentUser.email === 'owner@example.com') {
-                setProfile({ role: 'owner', fullName: 'Site Owner' });
-            } else {
-                 try {
-                    const { data, error } = await supabase
-                        .from('profiles')
-                        .select('role, full_name')
-                        .eq('id', currentUser.id)
-                        .single();
-
-                    if (error) throw error;
-                    if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
-                    else setProfile(null)
-
-                 } catch(error) {
-                    console.error("Error fetching profile on auth change:", error);
-                    setProfile(null);
-                 }
-            }
+            await fetchProfile(currentUser);
         } else {
-          setProfile(null);
+            setProfile(null);
         }
-        setLoading(false);
+        // No need to manage loading state here as the initial load is what matters most
       }
     );
 
@@ -96,6 +59,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
+  const fetchProfile = async (user: User) => {
+    // Special case for the site owner
+    if (user.email === 'owner@example.com') {
+        setProfile({ role: 'owner', fullName: 'Site Owner' });
+        return;
+    }
+    // Fetch profile for regular users
+    try {
+        const { data, error } = await supabase
+            .from('profiles')
+            .select('role, full_name')
+            .eq('id', user.id)
+            .single();
+
+        if (error) throw error;
+        if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
+        else setProfile(null)
+    } catch (error) {
+        console.error('Error fetching profile:', error);
+        setProfile(null);
+    }
+  };
 
   const signOut = async () => {
     await supabase.auth.signOut();
