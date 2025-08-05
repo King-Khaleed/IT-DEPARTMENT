@@ -28,29 +28,55 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const router = useRouter();
 
   useEffect(() => {
-    // Check for an active session on initial load
+    // Function to fetch profile and set state
+    const fetchProfile = async (user: User | null) => {
+        if (!user) {
+            setProfile(null);
+            return;
+        }
+
+        try {
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('role, full_name')
+                .eq('id', user.id)
+                .single();
+
+            if (error) throw error;
+            if (data) {
+                setProfile({ role: data.role as Role, fullName: data.full_name });
+            } else {
+                setProfile(null);
+            }
+        } catch (error) {
+            console.error('Error fetching profile:', error);
+            setProfile(null);
+        }
+    };
+
+    // 1. Initial check for session on component mount
     const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        setUser(session.user);
-        await fetchProfile(session.user);
-      }
-      setLoading(false); // Set loading to false after the initial check is complete
+      setUser(session?.user ?? null);
+      await fetchProfile(session?.user ?? null);
+      setLoading(false); // Initial load is complete
     };
     
     getInitialSession();
 
-    // Set up a listener for authentication state changes
+    // 2. Set up a listener for authentication state changes
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         const currentUser = session?.user ?? null;
         setUser(currentUser);
-        if (currentUser) {
+        // When auth state changes, fetch the profile for the new user.
+        // No need to set loading here, as this handles subsequent changes, not initial load.
+        if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
             await fetchProfile(currentUser);
-        } else {
+        }
+        if (event === "SIGNED_OUT") {
             setProfile(null);
         }
-        // No need to manage loading state here as the initial load is what matters most
       }
     );
 
@@ -59,35 +85,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
-  const fetchProfile = async (user: User) => {
-    // Special case for the site owner
-    if (user.email === 'owner@example.com') {
-        setProfile({ role: 'owner', fullName: 'Site Owner' });
-        return;
-    }
-    // Fetch profile for regular users
-    try {
-        const { data, error } = await supabase
-            .from('profiles')
-            .select('role, full_name')
-            .eq('id', user.id)
-            .single();
-
-        if (error) throw error;
-        if (data) setProfile({ role: data.role as Role, fullName: data.full_name });
-        else setProfile(null)
-    } catch (error) {
-        console.error('Error fetching profile:', error);
-        setProfile(null);
-    }
-  };
-
   const signOut = async () => {
+    setLoading(true);
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
     router.push('/login');
     router.refresh();
+    setLoading(false);
   };
 
   const value = { user, profile, loading, signOut };
