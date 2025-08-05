@@ -87,6 +87,11 @@ export default function SignupPage() {
         data: {
           full_name: fullName,
           role: role,
+          // Send null for optional fields if they are empty
+          registration_number: values.registrationNumber || null,
+          date_of_birth: values.dateOfBirth?.toISOString() || null,
+          lecturer_id: values.lecturerId || null,
+          admin_code: values.adminCode || null,
         },
       },
     })
@@ -106,7 +111,6 @@ export default function SignupPage() {
             description: "You are now being logged in. Redirecting to your dashboard...",
         });
         // The onAuthStateChange listener in AuthProvider will handle the rest.
-        // No router.push or router.refresh here.
     }
   }
 
