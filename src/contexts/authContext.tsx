@@ -23,7 +23,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const router = useRouter();
 
   useEffect(() => {
-    // Check active session on initial load
+    // 1. Check for an active session on initial load
     const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
@@ -33,15 +33,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           setProfile(fetchedProfile);
         } catch (error) {
           console.error("Initial profile fetch failed:", error);
+          // If profile fetch fails, sign out to clear bad state
+          await supabase.auth.signOut();
           setProfile(null);
+          setUser(null);
         }
       }
-      setLoading(false);
+      setLoading(false); // Done loading initial session
     };
 
     getInitialSession();
 
-    // Set up a listener for auth state changes
+    // 2. Set up a listener for auth state changes
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         setLoading(true);
@@ -59,7 +62,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } else {
           setProfile(null);
         }
-        setLoading(false);
+        setLoading(false); // Done loading after state change
       }
     );
 
@@ -78,11 +81,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [user, profile, loading, router]);
 
+
   const fetchUserProfileWithRetry = async (userId: string, retries = 3, delay = 500) => {
     for (let i = 0; i < retries; i++) {
         try {
-            const profile = await fetchUserProfile();
-            if (profile) return profile;
+            const profileData = await fetchUserProfile();
+            if (profileData) return profileData;
         } catch (error) {
             if (i === retries - 1) throw error; // Rethrow last error
             await new Promise(res => setTimeout(res, delay * (i + 1))); // Incremental backoff
@@ -90,6 +94,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     throw new Error("Failed to fetch profile after multiple retries.");
   };
+
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -99,14 +104,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const value = { user, profile, loading, signOut };
-
-  // Show a global loading indicator while the initial session is being fetched.
-  if (loading && !user) {
+  
+  // We don't render children until the initial session load is complete
+  if (loading) {
     return (
-        <div className="flex justify-center items-center h-screen">
+      <div className="flex justify-center items-center h-screen">
           <p>Loading your session...</p>
-        </div>
-      ) 
+      </div>
+    );
   }
 
   return (
