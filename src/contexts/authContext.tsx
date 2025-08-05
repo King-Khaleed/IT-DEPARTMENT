@@ -24,44 +24,22 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // Start as true
   const router = useRouter();
 
   useEffect(() => {
-    // Function to fetch profile and set state
-    const fetchProfile = async (user: User | null) => {
-        if (!user) {
-            setProfile(null);
-            return;
-        }
-
-        try {
-            const { data, error } = await supabase
-                .from('profiles')
-                .select('role, full_name')
-                .eq('id', user.id)
-                .single();
-
-            if (error) throw error;
-            if (data) {
-                setProfile({ role: data.role as Role, fullName: data.full_name });
-            } else {
-                setProfile(null);
-            }
-        } catch (error) {
-            console.error('Error fetching profile:', error);
-            setProfile(null);
-        }
-    };
-
     // 1. Initial check for session on component mount
     const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user ?? null);
-      await fetchProfile(session?.user ?? null);
-      setLoading(false); // Initial load is complete
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        await fetchProfile(currentUser);
+      }
+      // This is the only place we should set loading to false.
+      setLoading(false);
     };
-    
+
     getInitialSession();
 
     // 2. Set up a listener for authentication state changes
@@ -69,13 +47,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       async (event, session) => {
         const currentUser = session?.user ?? null;
         setUser(currentUser);
-        // When auth state changes, fetch the profile for the new user.
-        // No need to set loading here, as this handles subsequent changes, not initial load.
-        if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
+        if (currentUser) {
+            // Give Supabase a moment to propagate the session before fetching profile
             await fetchProfile(currentUser);
-        }
-        if (event === "SIGNED_OUT") {
+        } else {
             setProfile(null);
+        }
+
+        // Redirect on sign-in/sign-out
+        if (event === "SIGNED_IN") {
+            // The redirect will be handled by pages now, based on profile.
+        } else if (event === "SIGNED_OUT") {
+            router.push('/login');
         }
       }
     );
@@ -85,18 +68,51 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
+  // Function to fetch profile and set state
+  const fetchProfile = async (user: User | null) => {
+      if (!user) {
+          setProfile(null);
+          return;
+      }
+
+      try {
+          const { data, error } = await supabase
+              .from('profiles')
+              .select('role, full_name')
+              .eq('id', user.id)
+              .single();
+
+          if (error) throw error;
+          
+          if (data) {
+             setProfile({ role: data.role as Role, fullName: data.full_name });
+          }
+          else setProfile(null)
+      } catch (error) {
+          console.error('Error fetching profile:', error);
+          setProfile(null);
+      }
+    };
+
+
   const signOut = async () => {
     setLoading(true);
     await supabase.auth.signOut();
+    // The onAuthStateChange listener will handle setting user and profile to null
+    // It will also handle the redirect.
+    // Let's ensure a clean state immediately though
     setUser(null);
     setProfile(null);
     router.push('/login');
-    router.refresh();
     setLoading(false);
   };
 
   const value = { user, profile, loading, signOut };
 
+  // While loading, you might want to show a global spinner
+  // or a blank page, but not the whole layout to prevent flickering.
+  // For now, returning children and letting individual pages handle their loading state
+  // is fine, especially since loading is now more reliable.
   return (
     <AuthContext.Provider value={value}>
       {children}
