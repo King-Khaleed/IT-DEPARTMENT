@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, University, LogOut, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,7 +107,7 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/${profile.role}`}><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
+                  <Link href={`/dashboard`}><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut}>
@@ -139,14 +139,17 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[250px] p-4 flex flex-col">
-               <div className="mb-8">
-                <SheetClose asChild>
-                    <Link href="/" className="flex items-center gap-2">
-                        <University className="h-6 w-6 text-primary" />
-                        <span className="text-lg font-bold font-headline">IT Department</span>
-                    </Link>
-                </SheetClose>
-               </div>
+                <SheetHeader>
+                    <SheetTitle className="sr-only">Main Menu</SheetTitle>
+                    <div className="mb-8">
+                      <SheetClose asChild>
+                          <Link href="/" className="flex items-center gap-2">
+                              <University className="h-6 w-6 text-primary" />
+                              <span className="text-lg font-bold font-headline">IT Department</span>
+                          </Link>
+                      </SheetClose>
+                    </div>
+                </SheetHeader>
               <nav className="flex flex-col gap-4 flex-grow">
                 {navLinks.map((link) => (
                   <SheetClose asChild key={link.href}>
@@ -163,7 +166,7 @@ export function Header() {
                 ))}
                  {user && profile && (
                     <SheetClose asChild>
-                        <Link href={`/dashboard/${profile.role}`} className={cn( 'text-lg font-medium transition-colors hover:text-primary', pathname.startsWith('/dashboard') ? 'text-primary' : 'text-foreground' )}>Dashboard</Link>
+                        <Link href={`/dashboard`} className={cn( 'text-lg font-medium transition-colors hover:text-primary', pathname.startsWith('/dashboard') ? 'text-primary' : 'text-foreground' )}>Dashboard</Link>
                     </SheetClose>
                 )}
               </nav>
