@@ -29,11 +29,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (session?.user) {
         setUser(session.user);
         try {
-          const fetchedProfile = await fetchUserProfile();
+          const fetchedProfile = await fetchUserProfileWithRetry(session.user.id);
           setProfile(fetchedProfile);
         } catch (error) {
           console.error("Initial profile fetch failed:", error);
-          // Don't sign out, user might be offline. Let them stay on the page.
           setProfile(null);
         }
       }
@@ -51,11 +50,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         if (currentUser) {
           try {
-            const fetchedProfile = await fetchUserProfile();
+            const fetchedProfile = await fetchUserProfileWithRetry(currentUser.id);
             setProfile(fetchedProfile);
           } catch (error) {
             console.error("Profile fetch on auth change failed:", error);
-            setProfile(null); // Fallback to null profile if fetch fails
+            setProfile(null);
           }
         } else {
           setProfile(null);
@@ -79,6 +78,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [user, profile, loading, router]);
 
+  const fetchUserProfileWithRetry = async (userId: string, retries = 3, delay = 500) => {
+    for (let i = 0; i < retries; i++) {
+        try {
+            const profile = await fetchUserProfile();
+            if (profile) return profile;
+        } catch (error) {
+            if (i === retries - 1) throw error; // Rethrow last error
+            await new Promise(res => setTimeout(res, delay * (i + 1))); // Incremental backoff
+        }
+    }
+    throw new Error("Failed to fetch profile after multiple retries.");
+  };
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -90,8 +101,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const value = { user, profile, loading, signOut };
 
   // Show a global loading indicator while the initial session is being fetched.
-  // This prevents the UI from flashing between login/logout states.
-  if (loading && !profile && !user) {
+  if (loading && !user) {
     return (
         <div className="flex justify-center items-center h-screen">
           <p>Loading your session...</p>
