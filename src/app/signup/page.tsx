@@ -26,11 +26,6 @@ import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabaseClient"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
-import { CalendarIcon } from "lucide-react"
-import { Calendar } from "@/components/ui/calendar"
-import { format } from "date-fns"
-import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/authContext"
 import { useEffect, useState } from "react"
 
@@ -41,11 +36,7 @@ const formSchema = z.object({
   role: z.enum(["student", "lecturer", "admin"], {
     required_error: "You need to select a role.",
   }),
-  registrationNumber: z.string().optional(),
-  dateOfBirth: z.date().optional(),
-  lecturerId: z.string().optional(),
-  adminCode: z.string().optional(),
-})
+});
 
 export default function SignupPage() {
   const { toast } = useToast()
@@ -66,19 +57,15 @@ export default function SignupPage() {
       fullName: "",
       email: "",
       password: "",
-      registrationNumber: "",
-      lecturerId: "",
-      adminCode: "",
     },
   })
-
-  const selectedRole = form.watch("role");
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values
 
-    // These options will be picked up by the database trigger
+    // The 'options.data' object will be available in the database trigger.
+    // This is the secure way to pass additional user data on signup.
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -86,11 +73,6 @@ export default function SignupPage() {
         data: {
           full_name: fullName,
           role: role,
-          // Pass role-specific data in metadata
-          registration_number: values.registrationNumber || null,
-          date_of_birth: values.dateOfBirth?.toISOString() || null,
-          lecturer_id: values.lecturerId || null,
-          admin_code: values.adminCode || null,
         },
       },
     })
@@ -106,115 +88,19 @@ export default function SignupPage() {
     }
 
     if(data.user) {
+        // This toast is for when email verification is disabled.
+        // The AuthProvider will handle the redirect.
         toast({
             title: "Account Created!",
             description: "You are now being logged in. Redirecting to your dashboard...",
         });
-        // The AuthProvider will handle the redirect.
     } else {
+       // This toast is for when email verification is enabled.
        toast({
         title: "Verification Required",
         description: "Please check your email to verify your account.",
       })
       setIsSubmitting(false);
-    }
-  }
-
-  const renderRoleSpecificFields = () => {
-    switch (selectedRole) {
-      case 'student':
-        return (
-          <>
-            <FormField
-              control={form.control}
-              name="registrationNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Registration Number</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., 2023-00123" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="dateOfBirth"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Date of Birth</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) =>
-                          date > new Date() || date < new Date("1900-01-01")
-                        }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </>
-        );
-      case 'lecturer':
-        return (
-          <FormField
-            control={form.control}
-            name="lecturerId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Lecturer ID</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g., LEC-456" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        );
-      case 'admin':
-        return (
-          <FormField
-            control={form.control}
-            name="adminCode"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Admin Code</FormLabel>
-                <FormControl>
-                  <Input type="password" placeholder="Enter admin code" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        );
-      default:
-        return null;
     }
   }
   
@@ -298,7 +184,6 @@ export default function SignupPage() {
                     </FormItem>
                   )}
                 />
-                {renderRoleSpecificFields()}
                 <Button type="submit" className="w-full !mt-6" disabled={isSubmitting}>
                     {isSubmitting ? "Creating account..." : "Create Account"}
                 </Button>

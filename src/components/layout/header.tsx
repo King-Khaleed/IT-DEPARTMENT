@@ -47,6 +47,7 @@ export function Header() {
     if (profile?.full_name) {
       return profile.full_name.charAt(0).toUpperCase();
     }
+    // Fallback if full_name is not available, which shouldn't happen with the new sync logic.
     if (user?.email) {
       return user.email.charAt(0).toUpperCase();
     }
@@ -140,7 +141,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-[250px] p-4 flex flex-col">
                 <SheetHeader>
-                  <SheetTitle className="sr-only">Main Menu</SheetTitle>
+                   <SheetTitle className="sr-only">Main Menu</SheetTitle>
                   <div className="mb-8">
                     <SheetClose asChild>
                         <Link href="/" className="flex items-center gap-2">

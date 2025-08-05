@@ -5,7 +5,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { supabase } from '@/lib/supabaseClient';
 import type { Session, User } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
-import { fetchUserProfile, UserProfile, Role } from '@/lib/user';
+import { fetchUserProfile, UserProfile } from '@/lib/user';
 
 interface AuthContextType {
   user: User | null;
@@ -23,28 +23,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const router = useRouter();
 
   useEffect(() => {
-    const getInitialData = async () => {
-      // Supabase's onAuthStateChange is the primary mechanism for session updates.
-      // This immediately sets the user from the session if one exists.
+    // Check active session on initial load
+    const getInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if(session?.user) {
+      if (session?.user) {
         setUser(session.user);
         try {
           const fetchedProfile = await fetchUserProfile();
           setProfile(fetchedProfile);
         } catch (error) {
           console.error("Initial profile fetch failed:", error);
-          // This might happen if RLS is slow or DB is down.
-          // The user is logged in, but we can't get their profile.
-          // Sign them out to avoid a broken state.
-          await signOut();
+          // Don't sign out, user might be offline. Let them stay on the page.
+          setProfile(null);
         }
       }
       setLoading(false);
     };
 
-    getInitialData();
+    getInitialSession();
 
+    // Set up a listener for auth state changes
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         setLoading(true);
@@ -57,7 +55,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setProfile(fetchedProfile);
           } catch (error) {
             console.error("Profile fetch on auth change failed:", error);
-            setProfile(null);
+            setProfile(null); // Fallback to null profile if fetch fails
           }
         } else {
           setProfile(null);
@@ -70,6 +68,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       authListener.subscription.unsubscribe();
     };
   }, []);
+  
+  // This effect handles redirection AFTER the profile has been loaded.
+  useEffect(() => {
+    if (!loading && user && profile) {
+        const currentPath = window.location.pathname;
+        if (['/login', '/signup'].includes(currentPath)) {
+             router.replace('/dashboard');
+        }
+    }
+  }, [user, profile, loading, router]);
+
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -80,15 +89,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const value = { user, profile, loading, signOut };
 
+  // Show a global loading indicator while the initial session is being fetched.
+  // This prevents the UI from flashing between login/logout states.
+  if (loading && !profile && !user) {
+    return (
+        <div className="flex justify-center items-center h-screen">
+          <p>Loading your session...</p>
+        </div>
+      ) 
+  }
+
   return (
     <AuthContext.Provider value={value}>
-      {loading ? (
-        <div className="flex justify-center items-center h-screen">
-          <p>Loading your dashboard...</p>
-        </div>
-      ) : (
-        children
-      )}
+      {children}
     </AuthContext.Provider>
   );
 };

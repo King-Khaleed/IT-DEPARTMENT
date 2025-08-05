@@ -68,11 +68,12 @@ export default function LoginPage() {
       return
     }
 
+    // The AuthProvider will handle profile fetching and redirection.
+    // We just show a pending toast message here.
     toast({
       title: "Login Successful!",
       description: "Redirecting to your dashboard...",
     })
-    // AuthProvider will now handle profile fetching and redirection.
   }
 
   // Prevent rendering the form if the user is already logged in and being redirected.

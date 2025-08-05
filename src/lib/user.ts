@@ -1,5 +1,5 @@
+
 import { supabase } from './supabaseClient';
-import type { User } from '@supabase/supabase-js';
 
 export type Role = 'student' | 'lecturer' | 'admin' | 'owner';
 
@@ -11,17 +11,20 @@ export interface UserProfile {
 }
 
 /**
- * Fetches the user profile from the 'profiles' table.
+ * Fetches the currently authenticated user's profile from the 'profiles' table.
  * @returns The user profile object.
  * @throws An error if the session or profile is not found.
  */
 export async function fetchUserProfile(): Promise<UserProfile> {
+  // First, get the current user from Supabase auth.
   const { data: { user }, error: userError } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    throw new Error('No user session found.');
+    throw new Error('No user session found. Please log in.');
   }
 
+  // Then, fetch the corresponding profile from the 'profiles' table.
+  // The RLS policy ensures a user can only fetch their own profile.
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('*')
@@ -29,8 +32,8 @@ export async function fetchUserProfile(): Promise<UserProfile> {
     .single();
 
   if (profileError || !profile) {
-    console.error('Error fetching profile from DB:', profileError);
-    throw new Error('User profile not found in database.');
+    console.error('Error fetching profile from database:', profileError);
+    throw new Error('User profile not found in database. The profile might not have been created yet.');
   }
 
   return profile as UserProfile;
