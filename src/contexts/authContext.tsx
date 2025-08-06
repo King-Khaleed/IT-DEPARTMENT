@@ -24,8 +24,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
+    // No need to manually set user/profile to null, the listener will handle it.
     router.push('/login');
   };
 

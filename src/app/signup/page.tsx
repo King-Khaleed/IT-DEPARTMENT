@@ -41,14 +41,15 @@ const formSchema = z.object({
 export default function SignupPage() {
   const { toast } = useToast()
   const router = useRouter()
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && profile) {
       router.replace(`/dashboard`);
     }
-  }, [user, loading, router]);
+  }, [user, profile, loading, router]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,17 +62,19 @@ export default function SignupPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    const { email, password, fullName, role } = values;
+    const { email, password, fullName, role } = values
 
-    const { error } = await supabase.auth.signUp({
+    // Create the user in Supabase Auth, passing metadata
+    // for the database trigger to use.
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: {
-          full_name: fullName,
-          role: role,
-        },
-      },
+          data: {
+              full_name: fullName,
+              role: role,
+          }
+      }
     });
 
     if (error) {
@@ -79,22 +82,33 @@ export default function SignupPage() {
         title: "Signup Failed",
         description: error.message,
         variant: "destructive",
-      });
+      })
       setIsSubmitting(false);
       return;
     }
 
-    toast({
-      title: "Account Created!",
-      description: "Please check your email to verify your account. Redirecting...",
-    });
-    
-    // The AuthProvider listener will handle the profile fetching and redirection.
-    // We can optimistically route to dashboard page, the redirector there will handle logic.
-    router.push('/dashboard');
+    // On success, the onAuthStateChange listener in AuthProvider will detect
+    // the new user, fetch the profile, and handle redirection.
+    // We just need to show a success message.
+    // A check for email confirmation might be needed depending on Supabase settings.
+    if (data.user && data.user.identities && data.user.identities.length > 0) {
+      toast({
+        title: "Account Created!",
+        description: "Please check your email to verify your account. Redirecting...",
+      });
+      // The listener will redirect to the dashboard.
+    } else {
+        // This case might happen with email auth disabled, or if user already exists
+        // but confirmation is needed.
+        toast({
+            title: "Signup Successful",
+            description: "Please log in to continue.",
+        });
+        router.push('/login');
+    }
   }
   
-  if (loading || user) {
+  if (loading || (user && profile)) {
     return (
         <div className="flex justify-center items-center h-screen">
           <p>Loading...</p>
