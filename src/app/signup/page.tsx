@@ -64,44 +64,54 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values
 
-    const { data, error } = await supabase.auth.signUp({
+    // 1. Create the user in Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        // This is the most robust way to pass metadata for the trigger.
-        // It stores this data directly in the auth.users.user_metadata column.
-        user_metadata: {
-          full_name: fullName,
-          role: role,
-        },
-      },
-    })
+    });
 
-    if (error) {
+    if (authError || !authData.user) {
       toast({
         title: "Signup Failed",
-        description: error.message || "An unknown database error occurred.",
+        description: authError?.message || "An unknown authentication error occurred.",
         variant: "destructive",
       })
       setIsSubmitting(false);
-      return
+      return;
     }
 
-    if(data.user) {
-        // This toast is for when email verification is disabled.
-        // The AuthProvider will handle the redirect.
-        toast({
-            title: "Account Created!",
-            description: "You are now being logged in. Redirecting to your dashboard...",
-        });
-    } else {
-       // This toast is for when email verification is enabled.
-       toast({
-        title: "Verification Required",
-        description: "Please check your email to verify your account.",
+    // 2. If auth user is created, insert their profile into the `profiles` table
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .insert({
+        id: authData.user.id,
+        full_name: fullName,
+        email: email,
+        role: role,
+      });
+
+    if (profileError) {
+      toast({
+        title: "Signup Failed",
+        description: `Could not save user profile: ${profileError.message}`,
+        variant: "destructive",
       })
+      // Optional: Clean up the created auth user if profile insertion fails
+      // await supabase.auth.admin.deleteUser(authData.user.id)
       setIsSubmitting(false);
+      return;
     }
+
+    // This toast is for when email verification is disabled.
+    // The AuthProvider will handle the redirect.
+    toast({
+        title: "Account Created!",
+        description: "You are now being logged in and redirected...",
+    });
+    
+    // The onAuthStateChange listener in AuthProvider will now handle fetching
+    // the new profile and redirecting the user to their dashboard.
+    // No need for manual redirection here.
   }
   
   if (loading || (user && profile)) {
