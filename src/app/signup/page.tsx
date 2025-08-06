@@ -64,13 +64,12 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values
 
-    // Step 1: Create the user in Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signUp({
+    // Step 1: Create the user in Supabase Auth, passing metadata
+    // for the database trigger to use.
+    const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-          // Pass metadata to be used by database triggers, if any exist.
-          // This is a robust way to ensure profile data is linked on creation.
           data: {
               full_name: fullName,
               role: role,
@@ -78,49 +77,23 @@ export default function SignupPage() {
       }
     });
 
-    if (authError || !authData.user) {
+    if (error) {
       toast({
         title: "Signup Failed",
-        description: authError?.message || "An unknown authentication error occurred.",
+        description: error.message,
         variant: "destructive",
       })
       setIsSubmitting(false);
       return;
     }
-
-    // Step 2: Manually insert the profile as a fallback/primary method.
-    // This makes the flow independent of database triggers.
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert({
-        id: authData.user.id,
-        full_name: fullName,
-        email: email,
-        role: role,
-      });
-
-    if (profileError) {
-        // This is the critical error you are seeing.
-        console.error("Error inserting profile:", profileError);
-        toast({
-            title: "Signup Failed",
-            description: `Database error saving new user. ${profileError.message}`,
-            variant: "destructive",
-        })
-        // Optional: Consider deleting the auth user if profile insertion fails
-        // to prevent orphaned auth users.
-        // await supabase.auth.admin.deleteUser(authData.user.id);
-        setIsSubmitting(false);
-        return;
-    }
-
+    
     toast({
         title: "Account Created!",
-        description: "You are now being logged in and redirected...",
+        description: "Please check your email to verify your account. You will be logged in automatically after.",
     });
     
     // The onAuthStateChange listener in AuthProvider will handle fetching
-    // the new profile and redirecting the user to their dashboard.
+    // the new profile and redirecting the user to their dashboard after verification.
   }
   
   if (loading || (user && profile)) {
