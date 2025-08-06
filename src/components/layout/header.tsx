@@ -44,15 +44,91 @@ export function Header() {
   }, []);
   
   const getInitials = () => {
-    if (profile?.full_name) {
-      return profile.full_name.charAt(0).toUpperCase();
+    const fullName = (profile as any)?.full_name || (profile as any)?.fullName || '';
+    if (fullName) {
+      return fullName.charAt(0).toUpperCase();
     }
-    // Fallback if full_name is not available, which shouldn't happen with the new sync logic.
     if (user?.email) {
       return user.email.charAt(0).toUpperCase();
     }
     return "?";
   }
+
+  const renderAuthSection = () => {
+    if (loading) {
+      return <Skeleton className="h-10 w-28 rounded-md" />;
+    }
+
+    if (user && profile) {
+      const fullName = (profile as any)?.full_name || (profile as any)?.fullName || 'User';
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={(user.user_metadata as any)?.avatar_url} alt={fullName} />
+                <AvatarFallback>{getInitials()}</AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">{fullName}</p>
+                <p className="text-xs leading-none text-muted-foreground">
+                  {user.email}
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={signOut}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+
+    return (
+      <>
+        <Button variant="ghost" asChild>
+          <Link href="/login">Log In</Link>
+        </Button>
+        <Button asChild>
+          <Link href="/signup">Sign Up</Link>
+        </Button>
+      </>
+    );
+  };
+  
+  const renderMobileAuthSection = () => {
+     if (loading) {
+        return <Skeleton className="h-10 w-full rounded-md" />;
+     }
+     
+     if (user && profile) {
+        const fullName = (profile as any)?.full_name || (profile as any)?.fullName || 'User';
+        return (
+             <div className="text-center">
+                <p className="font-semibold">{fullName}</p>
+                <p className="text-sm text-muted-foreground mb-2">{user.email}</p>
+                <Button onClick={signOut} className="w-full">Sign Out</Button>
+            </div>
+        );
+     }
+     
+     return (
+        <div className="flex flex-col gap-2">
+            <SheetClose asChild><Button variant="outline" asChild><Link href="/login">Log In</Link></Button></SheetClose>
+            <SheetClose asChild><Button asChild><Link href="/signup">Sign Up</Link></Button></SheetClose>
+        </div>
+     );
+  };
 
   return (
     <header
@@ -85,48 +161,7 @@ export function Header() {
 
         {/* Auth Buttons */}
         <div className="hidden md:flex items-center gap-2">
-          {loading ? (
-             <Skeleton className="h-10 w-28 rounded-md" />
-          ) : user && profile ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={user.user_metadata?.avatar_url} alt={profile.full_name} />
-                    <AvatarFallback>{getInitials()}</AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">{profile.full_name}</p>
-                    <p className="text-xs leading-none text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href={`/dashboard`}><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={signOut}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <>
-              <Button variant="ghost" asChild>
-                <Link href="/login">Log In</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/signup">Sign Up</Link>
-              </Button>
-            </>
-          )}
+          {renderAuthSection()}
         </div>
 
 
@@ -172,20 +207,7 @@ export function Header() {
                 )}
               </nav>
                <div className="mt-auto">
-                {loading ? (
-                     <Skeleton className="h-10 w-full rounded-md" />
-                ) : user && profile ? (
-                    <div className="text-center">
-                        <p className="font-semibold">{profile.full_name}</p>
-                        <p className="text-sm text-muted-foreground mb-2">{user.email}</p>
-                        <Button onClick={signOut} className="w-full">Sign Out</Button>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-2">
-                        <SheetClose asChild><Button variant="outline" asChild><Link href="/login">Log In</Link></Button></SheetClose>
-                        <SheetClose asChild><Button asChild><Link href="/signup">Sign Up</Link></Button></SheetClose>
-                    </div>
-                )}
+                {renderMobileAuthSection()}
                </div>
             </SheetContent>
           </Sheet>

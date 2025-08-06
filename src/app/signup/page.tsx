@@ -41,15 +41,14 @@ const formSchema = z.object({
 export default function SignupPage() {
   const { toast } = useToast()
   const router = useRouter()
-  const { user, profile, loading } = useAuth();
+  const { user, loading } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Redirect if user is already logged in and profile is loaded
   useEffect(() => {
-    if (!loading && user && profile) {
+    if (!loading && user) {
       router.replace(`/dashboard`);
     }
-  }, [user, profile, loading, router]);
+  }, [user, loading, router]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -62,19 +61,17 @@ export default function SignupPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    const { email, password, fullName, role } = values
+    const { email, password, fullName, role } = values;
 
-    // Step 1: Create the user in Supabase Auth, passing metadata
-    // for the database trigger to use.
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-          data: {
-              full_name: fullName,
-              role: role,
-          }
-      }
+        data: {
+          full_name: fullName,
+          role: role,
+        },
+      },
     });
 
     if (error) {
@@ -82,21 +79,22 @@ export default function SignupPage() {
         title: "Signup Failed",
         description: error.message,
         variant: "destructive",
-      })
+      });
       setIsSubmitting(false);
       return;
     }
-    
+
     toast({
-        title: "Account Created!",
-        description: "Please check your email to verify your account. You will be logged in automatically after.",
+      title: "Account Created!",
+      description: "Please check your email to verify your account. Redirecting...",
     });
     
-    // The onAuthStateChange listener in AuthProvider will handle fetching
-    // the new profile and redirecting the user to their dashboard after verification.
+    // The AuthProvider listener will handle the profile fetching and redirection.
+    // We can optimistically route to dashboard page, the redirector there will handle logic.
+    router.push('/dashboard');
   }
   
-  if (loading || (user && profile)) {
+  if (loading || user) {
     return (
         <div className="flex justify-center items-center h-screen">
           <p>Loading...</p>
