@@ -64,37 +64,61 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values;
 
-    const { data, error } = await supabase.auth.signUp({
+    // Step 1: Sign up the user
+    const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        data: {
-          full_name: fullName, // Corrected: use snake_case for the trigger
-          role: role,
-        },
-      },
     });
 
-    if (error) {
-      console.error("Signup error:", error.message);
+    if (authError) {
       toast({
         title: "Signup Failed",
-        description: error.message,
+        description: authError.message,
         variant: "destructive",
       });
       setIsSubmitting(false);
       return;
     }
 
-    // Success! Profile creation is handled by the trigger.
-    // The AuthProvider will detect the new user session and fetch the profile.
-    toast({
-      title: "Account Created!",
-      description: "Please check your email to verify your account. Redirecting...",
+    if (!authData.user) {
+        toast({
+            title: "Signup Incomplete",
+            description: "Could not create user account. Please try again.",
+            variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+    }
+
+    // Step 2: Manually insert the profile into the 'profiles' table
+    const { error: profileError } = await supabase.from('profiles').insert({
+      id: authData.user.id,
+      full_name: fullName,
+      email: email,
+      role: role,
     });
 
-    // The AuthProvider's onAuthStateChange listener will handle the redirection to the dashboard
+    if (profileError) {
+      console.error("Profile insertion error:", profileError.message);
+      toast({
+        title: "Signup Failed",
+        description: "Your account was created, but we failed to save your profile. Please contact support.",
+        variant: "destructive",
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Success!
+    toast({
+      title: "Account Created!",
+      description: "Please check your email to verify your account. You will be redirected.",
+    });
+
+    // The AuthProvider's onAuthStateChange listener will handle the redirection
     // once the session is active and the profile is fetched.
+    // We can also force a redirect here if needed.
+    router.push('/dashboard');
   }
   
   if (loading || (user && profile)) {
