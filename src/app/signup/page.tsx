@@ -64,14 +64,13 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values
 
-    // The 'options.data' object will be available in the database trigger.
-    // This is the secure way to pass additional user data on signup.
-    // **FIX:** Keys must match the expected keys in the trigger (snake_case).
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: {
+        // This is the most robust way to pass metadata for the trigger.
+        // It stores this data directly in the auth.users.user_metadata column.
+        user_metadata: {
           full_name: fullName,
           role: role,
         },
@@ -81,7 +80,7 @@ export default function SignupPage() {
     if (error) {
       toast({
         title: "Signup Failed",
-        description: error.message,
+        description: error.message || "An unknown database error occurred.",
         variant: "destructive",
       })
       setIsSubmitting(false);
