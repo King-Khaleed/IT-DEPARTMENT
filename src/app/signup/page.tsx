@@ -64,18 +64,22 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values;
 
+    const metadata = {
+        full_name: fullName,
+        role: role,
+    };
+
+    console.log("Attempting signup with metadata:", metadata);
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: {
-          full_name: fullName,
-          role: role,
-        },
+        data: metadata,
       },
     });
 
-    console.log("Signup Result:", { data, error });
+    console.log("Signup Result:", { user: data.user, error });
 
     if (error) {
       toast({
@@ -92,11 +96,12 @@ export default function SignupPage() {
       description: "Please check your email to verify your account.",
     });
 
-    // The AuthProvider will handle the post-signup flow.
-    // We can also redirect the user to a "check your email" page if desired.
+    // On success, the onAuthStateChange listener in AuthProvider will detect the new user
+    // and handle fetching their profile, which is created by the DB trigger.
+    // The user will be redirected once the profile is loaded.
     setIsSubmitting(false);
   }
-  
+
   if (loading || (user && profile)) {
     return (
         <div className="flex justify-center items-center h-screen">

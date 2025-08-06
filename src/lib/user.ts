@@ -12,29 +12,31 @@ export interface UserProfile {
 
 /**
  * Fetches the currently authenticated user's profile from the 'profiles' table.
- * @returns The user profile object.
- * @throws An error if the session or profile is not found.
+ * @returns The user profile object, or null if not found.
+ * @throws An error only if the user session is not found.
  */
-export async function fetchUserProfile(): Promise<UserProfile> {
-  // First, get the current user from Supabase auth.
+export async function fetchUserProfile(): Promise<UserProfile | null> {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    throw new Error('No user session found. Please log in.');
+    // This should not happen if called from within an auth-protected context,
+    // but it's a good safeguard.
+    throw new Error('No user session found.');
   }
 
-  // Then, fetch the corresponding profile from the 'profiles' table.
-  // The RLS policy ensures a user can only fetch their own profile.
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', user.id)
     .single();
 
-  if (profileError || !profile) {
+  // If there's an error (and it's not "0 rows"), something is wrong.
+  if (profileError && profileError.code !== 'PGRST116') {
     console.error('Error fetching profile from database:', profileError);
-    throw new Error('User profile not found in database. The profile might not have been created yet.');
+    // Don't throw, as the AuthProvider will handle sign-out on persistent errors.
+    return null;
   }
 
-  return profile as UserProfile;
+  // Return the profile data, or null if it doesn't exist yet.
+  return profile as UserProfile | null;
 }
