@@ -43,10 +43,9 @@ export function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
   
-  const getInitials = () => {
-    const fullName = (profile as any)?.full_name || (profile as any)?.fullName || '';
-    if (fullName) {
-      return fullName.charAt(0).toUpperCase();
+  const getInitials = (name: string | undefined | null) => {
+    if (name) {
+      return name.charAt(0).toUpperCase();
     }
     if (user?.email) {
       return user.email.charAt(0).toUpperCase();
@@ -60,21 +59,20 @@ export function Header() {
     }
 
     if (user && profile) {
-      const fullName = (profile as any)?.full_name || (profile as any)?.fullName || 'User';
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
-                <AvatarImage src={(user.user_metadata as any)?.avatar_url} alt={fullName} />
-                <AvatarFallback>{getInitials()}</AvatarFallback>
+                <AvatarImage src={(user.user_metadata as any)?.avatar_url} alt={profile.full_name} />
+                <AvatarFallback>{getInitials(profile.full_name)}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">{fullName}</p>
+                <p className="text-sm font-medium leading-none">{profile.full_name}</p>
                 <p className="text-xs leading-none text-muted-foreground">
                   {user.email}
                 </p>
@@ -112,10 +110,9 @@ export function Header() {
      }
      
      if (user && profile) {
-        const fullName = (profile as any)?.full_name || (profile as any)?.fullName || 'User';
         return (
              <div className="text-center">
-                <p className="font-semibold">{fullName}</p>
+                <p className="font-semibold">{profile.full_name}</p>
                 <p className="text-sm text-muted-foreground mb-2">{user.email}</p>
                 <Button onClick={signOut} className="w-full">Sign Out</Button>
             </div>

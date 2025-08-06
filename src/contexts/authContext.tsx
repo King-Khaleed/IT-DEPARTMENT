@@ -30,35 +30,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   useEffect(() => {
-    setLoading(true);
-    const getInitialUser = async () => {
-      // Supabase automatically handles session restoration from localStorage
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUser(user);
-        try {
-          const userProfile = await fetchUserProfile();
-          setProfile(userProfile);
-        } catch (e) {
-          console.error("Initial profile fetch failed, signing out.", e);
-          await signOut();
-        }
-      }
-      setLoading(false);
-    };
-
-    getInitialUser();
-
+    // onAuthStateChange fires an initial event, so we don't need a separate getUser call.
+    // This single listener handles initial load, login, signup, and logout.
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        setLoading(true);
         const currentUser = session?.user ?? null;
         setUser(currentUser);
-        setLoading(true);
-
+        
         if (currentUser) {
           try {
             // A small delay helps ensure the DB trigger for new users has completed
-            await new Promise(res => setTimeout(res, 500)); 
+            // This is a pragmatic solution for potential replication lag.
+            if (event === 'SIGNED_IN') {
+               await new Promise(res => setTimeout(res, 500)); 
+            }
             const userProfile = await fetchUserProfile();
             setProfile(userProfile);
           } catch (error) {
@@ -68,7 +54,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } else {
           setProfile(null);
         }
-
+        
         setLoading(false);
       }
     );
