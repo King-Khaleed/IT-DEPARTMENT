@@ -62,50 +62,39 @@ export default function SignupPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    const { email, password, fullName, role } = values
+    const { email, password, fullName, role } = values;
 
-    // Create the user in Supabase Auth, passing metadata
-    // for the database trigger to use.
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-          data: {
-              full_name: fullName,
-              role: role,
-          }
-      }
+        data: {
+          full_name: fullName, // Corrected: use snake_case for the trigger
+          role: role,
+        },
+      },
     });
 
     if (error) {
+      console.error("Signup error:", error.message);
       toast({
         title: "Signup Failed",
         description: error.message,
         variant: "destructive",
-      })
+      });
       setIsSubmitting(false);
       return;
     }
 
-    // On success, the onAuthStateChange listener in AuthProvider will detect
-    // the new user, fetch the profile, and handle redirection.
-    // We just need to show a success message.
-    // A check for email confirmation might be needed depending on Supabase settings.
-    if (data.user && data.user.identities && data.user.identities.length > 0) {
-      toast({
-        title: "Account Created!",
-        description: "Please check your email to verify your account. Redirecting...",
-      });
-      // The listener will redirect to the dashboard.
-    } else {
-        // This case might happen with email auth disabled, or if user already exists
-        // but confirmation is needed.
-        toast({
-            title: "Signup Successful",
-            description: "Please log in to continue.",
-        });
-        router.push('/login');
-    }
+    // Success! Profile creation is handled by the trigger.
+    // The AuthProvider will detect the new user session and fetch the profile.
+    toast({
+      title: "Account Created!",
+      description: "Please check your email to verify your account. Redirecting...",
+    });
+
+    // The AuthProvider's onAuthStateChange listener will handle the redirection to the dashboard
+    // once the session is active and the profile is fetched.
   }
   
   if (loading || (user && profile)) {
