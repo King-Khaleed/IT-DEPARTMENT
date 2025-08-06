@@ -64,61 +64,37 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values;
 
-    // Step 1: Sign up the user
-    const { data: authData, error: authError } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: {
+          full_name: fullName,
+          role: role,
+        },
+      },
     });
 
-    if (authError) {
+    console.log("Signup Result:", { data, error });
+
+    if (error) {
       toast({
         title: "Signup Failed",
-        description: authError.message,
+        description: error.message,
         variant: "destructive",
       });
       setIsSubmitting(false);
       return;
     }
 
-    if (!authData.user) {
-        toast({
-            title: "Signup Incomplete",
-            description: "Could not create user account. Please try again.",
-            variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-    }
-
-    // Step 2: Manually insert the profile into the 'profiles' table
-    const { error: profileError } = await supabase.from('profiles').insert({
-      id: authData.user.id,
-      full_name: fullName,
-      email: email,
-      role: role,
-    });
-
-    if (profileError) {
-      console.error("Profile insertion error:", profileError.message);
-      toast({
-        title: "Signup Failed",
-        description: "Your account was created, but we failed to save your profile. Please contact support.",
-        variant: "destructive",
-      });
-      setIsSubmitting(false);
-      return;
-    }
-
-    // Success!
     toast({
       title: "Account Created!",
-      description: "Please check your email to verify your account. You will be redirected.",
+      description: "Please check your email to verify your account.",
     });
 
-    // The AuthProvider's onAuthStateChange listener will handle the redirection
-    // once the session is active and the profile is fetched.
-    // We can also force a redirect here if needed.
-    router.push('/dashboard');
+    // The AuthProvider will handle the post-signup flow.
+    // We can also redirect the user to a "check your email" page if desired.
+    setIsSubmitting(false);
   }
   
   if (loading || (user && profile)) {
