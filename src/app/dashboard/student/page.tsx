@@ -1,56 +1,140 @@
 
 "use client";
 
-import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Book, Download } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Book, Download, AlertCircle } from "lucide-react";
 import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/lib/supabaseClient";
+import { Course, CourseMaterial } from "@/lib/data";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+
+interface EnrolledCourse extends Course {
+  course_materials: CourseMaterial[];
+}
 
 export default function StudentDashboardPage() {
-  const { profile, loading } = useAuth();
+  const { profile, loading: authLoading, user } = useAuth();
   const router = useRouter();
+  const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourse[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
-    if (!loading && profile?.role !== 'student') {
-      router.push('/dashboard');
+    if (!authLoading) {
+      if (!user || profile?.role !== 'student') {
+        router.push('/dashboard');
+      } else {
+        fetchEnrolledCourses();
+      }
     }
-  }, [profile, loading, router]);
-  
-  if (loading || !profile || profile.role !== 'student') {
+  }, [profile, authLoading, user, router]);
+
+  const fetchEnrolledCourses = async () => {
+    if (!user) return;
+    setLoadingData(true);
+    try {
+      // This assumes a 'student_enrollments' table exists with user_id and course_id
+      const { data, error } = await supabase
+        .from('student_enrollments')
+        .select(`
+          courses (
+            *,
+            course_materials (*)
+          )
+        `)
+        .eq('user_id', user.id);
+
+      if (error) {
+        if (error.code === '42P01') { // table does not exist
+             console.warn("Warning: 'student_enrollments' table not found. Please create it to see student courses.");
+        } else {
+            console.error("Error fetching enrolled courses:", error);
+        }
+        setEnrolledCourses([]);
+      } else {
+        // The data is nested, so we need to extract the course details
+        const courses = data.map(item => item.courses).filter(Boolean) as EnrolledCourse[];
+        setEnrolledCourses(courses);
+      }
+    } catch (e) {
+      console.error(e);
+      setEnrolledCourses([]);
+    } finally {
+      setLoadingData(false);
+    }
+  };
+
+  if (authLoading || loadingData || !profile || profile.role !== 'student') {
     return (
-       <div className="space-y-6">
-         <Skeleton className="h-8 w-1/2" />
-         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-           <Skeleton className="h-24 w-full" />
-           <Skeleton className="h-24 w-full" />
-         </div>
-       </div>
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-1/2" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
     );
   }
 
-  const studentActions = [
-    { title: "View Enrolled Courses", description: "Access your current course list.", icon: <Book className="w-8 h-8 text-primary" /> },
-    { title: "Download Materials", description: "Get lecture notes and assignments.", icon: <Download className="w-8 h-8 text-primary" /> },
-  ];
-
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}!</h2>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {studentActions.map((action) => (
-          <Card key={action.title} className="hover:shadow-lg transition-shadow">
-            <CardHeader className="flex flex-row items-center gap-4">
-              {action.icon}
-              <div>
-                <CardTitle>{action.title}</CardTitle>
-                <CardDescription>{action.description}</CardDescription>
-              </div>
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
+      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.full_name}!</h2>
+      
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <Book className="w-8 h-8 text-primary" />
+            <div>
+              <CardTitle>My Enrolled Courses</CardTitle>
+              <CardDescription>Access your course materials and details here.</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {enrolledCourses.length > 0 ? (
+            <Accordion type="single" collapsible className="w-full">
+              {enrolledCourses.map(course => (
+                <AccordionItem value={`course-${course.id}`} key={course.id}>
+                  <AccordionTrigger className="text-lg font-headline">{course.code} - {course.title}</AccordionTrigger>
+                  <AccordionContent>
+                    <p className="mb-4 text-muted-foreground">{course.description}</p>
+                    <h4 className="font-semibold mb-2">Course Materials</h4>
+                    {course.course_materials && course.course_materials.length > 0 ? (
+                      <ul className="space-y-2">
+                        {course.course_materials.map(material => (
+                           <li key={material.id} className="flex items-center justify-between p-2 rounded-md bg-secondary">
+                             <span>{material.title}</span>
+                             <Button asChild variant="ghost" size="icon">
+                               <Link href={material.file_url} target="_blank" rel="noopener noreferrer">
+                                 <Download className="h-4 w-4" />
+                               </Link>
+                             </Button>
+                           </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No materials uploaded for this course yet.</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          ) : (
+             <div className="text-center p-8 border-2 border-dashed rounded-lg">
+                <AlertCircle className="mx-auto h-12 w-12 text-muted-foreground" />
+                <h3 className="mt-4 text-lg font-medium">No Courses Found</h3>
+                <p className="mt-1 text-sm text-muted-foreground">You are not currently enrolled in any courses.</p>
+                <Button asChild className="mt-6">
+                    <Link href="/courses">Browse Courses</Link>
+                </Button>
+             </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
+
+    

@@ -40,3 +40,5 @@ export async function fetchUserProfile(): Promise<UserProfile | null> {
   // Return the profile data, or null if it doesn't exist yet.
   return profile as UserProfile | null;
 }
+
+    

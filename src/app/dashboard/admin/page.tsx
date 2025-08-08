@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
     try {
       const [usersRes, coursesRes, documentsRes, lecturersRes] = await Promise.all([
           supabase.from('profiles').select('*').neq('email', 'owner@example.com'),
-          supabase.from('courses').select('*, profiles(full_name)'),
+          supabase.from('courses').select('*, lecturer:profiles(full_name)'),
           supabase.from('documents').select('*'),
           supabase.from('profiles').select('id, full_name').eq('role', 'lecturer')
       ]);
@@ -95,12 +95,12 @@ export default function AdminDashboardPage() {
       }
 
       if (coursesRes.error) {
-        console.error("Error fetching courses", coursesRes.error);
+        console.error("Error fetching courses", coursesRes.error.message);
         setCourses(mockCourses);
       } else {
         const formattedCourses = (coursesRes.data as any[] || []).map(c => ({
             ...c,
-            lecturerName: c.profiles?.full_name || 'Unassigned'
+            lecturerName: c.lecturer?.full_name || 'Unassigned'
         }));
         setCourses(formattedCourses);
       }
@@ -177,11 +177,11 @@ export default function AdminDashboardPage() {
             credits: 3, // Default value
             description: "Default course description.",
             fullDescription: "<p>Default full course description.</p>"
-        }).select('*, profiles(full_name)').single();
+        }).select('*, lecturer:profiles(full_name)').single();
 
         if (error) throw error;
 
-        const newCourseFormatted = { ...data, lecturerName: data.profiles?.full_name || 'Unassigned' };
+        const newCourseFormatted = { ...data, lecturerName: data.lecturer?.full_name || 'Unassigned' };
         setCourses(prev => [...prev, newCourseFormatted]);
         toast({ title: "Success!", description: "New course has been added." });
         setNewCourseCode('');
@@ -276,7 +276,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}!</h2>
+      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.full_name}!</h2>
       
       <Tabs defaultValue="users">
           <TabsList className="grid w-full grid-cols-3">
@@ -500,3 +500,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
