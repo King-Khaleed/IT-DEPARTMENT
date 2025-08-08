@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
     try {
       const [usersRes, coursesRes, documentsRes, lecturersRes] = await Promise.all([
           supabase.from('profiles').select('*').neq('email', 'owner@example.com'),
-          supabase.from('courses').select('*, lecturer:profiles(full_name)'),
+          supabase.from('courses').select('*, lecturer:lecturer_id(full_name)'),
           supabase.from('documents').select('*'),
           supabase.from('profiles').select('id, full_name').eq('role', 'lecturer')
       ]);
@@ -177,7 +177,7 @@ export default function AdminDashboardPage() {
             credits: 3, // Default value
             description: "Default course description.",
             fullDescription: "<p>Default full course description.</p>"
-        }).select('*, lecturer:profiles(full_name)').single();
+        }).select('*, lecturer:lecturer_id(full_name)').single();
 
         if (error) throw error;
 
@@ -500,5 +500,7 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
 
     
