@@ -3,7 +3,7 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Book, Download, AlertCircle } from "lucide-react";
+import { Book, Download, AlertCircle, User } from "lucide-react";
 import { useAuth } from "@/contexts/authContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 
 interface EnrolledCourse extends Course {
   course_materials: CourseMaterial[];
+  profiles: { full_name: string } | null;
 }
 
 export default function StudentDashboardPage() {
@@ -44,7 +45,8 @@ export default function StudentDashboardPage() {
         .select(`
           courses (
             *,
-            course_materials (*)
+            course_materials (*),
+            profiles (full_name)
           )
         `)
         .eq('user_id', user.id);
@@ -108,9 +110,20 @@ export default function StudentDashboardPage() {
               {enrolledCourses.map(course => (
                 <AccordionItem value={`course-${course.id}`} key={course.id}>
                   <AccordionTrigger className="text-lg font-headline hover:no-underline">
-                    <div className="text-left">
+                    <div className="flex-grow text-left">
                         <p>{course.code} - {course.title}</p>
-                        <p className="text-sm font-normal text-muted-foreground">{course.credits} Credits</p>
+                        <div className="flex items-center gap-4 text-sm font-normal text-muted-foreground mt-1">
+                          <span>{course.credits} Credits</span>
+                          {course.profiles?.full_name && (
+                            <>
+                            <span className="text-xs">&bull;</span>
+                            <div className="flex items-center gap-1.5">
+                                <User className="h-3.5 w-3.5" />
+                                <span>{course.profiles.full_name}</span>
+                            </div>
+                            </>
+                          )}
+                        </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
