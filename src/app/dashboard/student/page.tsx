@@ -37,7 +37,8 @@ export default function StudentDashboardPage() {
     if (!user) return;
     setLoadingData(true);
     try {
-      // This assumes a 'student_enrollments' table exists with user_id and course_id
+      // This query assumes a 'student_enrollments' table exists with user_id and course_id columns.
+      // It fetches the course details for each enrollment.
       const { data, error } = await supabase
         .from('student_enrollments')
         .select(`
@@ -50,13 +51,14 @@ export default function StudentDashboardPage() {
 
       if (error) {
         if (error.code === '42P01') { // table does not exist
-             console.warn("Warning: 'student_enrollments' table not found. Please create it to see student courses.");
+             console.warn("Warning: 'student_enrollments' table not found. Please create it to see student courses. It should have a 'user_id' and 'course_id'.");
         } else {
             console.error("Error fetching enrolled courses:", error);
         }
         setEnrolledCourses([]);
       } else {
-        // The data is nested, so we need to extract the course details
+        // The data is nested, so we need to extract the course details.
+        // We also filter out any null entries that might occur from failed joins.
         const courses = data.map(item => item.courses).filter(Boolean) as EnrolledCourse[];
         setEnrolledCourses(courses);
       }
@@ -71,9 +73,17 @@ export default function StudentDashboardPage() {
   if (authLoading || loadingData || !profile || profile.role !== 'student') {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-8 w-1/2" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <h2 className="text-3xl font-bold font-headline">Welcome!</h2>
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/3" />
+                <Skeleton className="h-4 w-1/2" />
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+            </CardContent>
+        </Card>
       </div>
     );
   }
@@ -97,25 +107,31 @@ export default function StudentDashboardPage() {
             <Accordion type="single" collapsible className="w-full">
               {enrolledCourses.map(course => (
                 <AccordionItem value={`course-${course.id}`} key={course.id}>
-                  <AccordionTrigger className="text-lg font-headline">{course.code} - {course.title}</AccordionTrigger>
+                  <AccordionTrigger className="text-lg font-headline hover:no-underline">
+                    <div className="text-left">
+                        <p>{course.code} - {course.title}</p>
+                        <p className="text-sm font-normal text-muted-foreground">{course.credits} Credits</p>
+                    </div>
+                  </AccordionTrigger>
                   <AccordionContent>
                     <p className="mb-4 text-muted-foreground">{course.description}</p>
-                    <h4 className="font-semibold mb-2">Course Materials</h4>
+                    <h4 className="font-semibold mb-2 text-md">Course Materials</h4>
                     {course.course_materials && course.course_materials.length > 0 ? (
                       <ul className="space-y-2">
                         {course.course_materials.map(material => (
-                           <li key={material.id} className="flex items-center justify-between p-2 rounded-md bg-secondary">
-                             <span>{material.title}</span>
-                             <Button asChild variant="ghost" size="icon">
+                           <li key={material.id} className="flex items-center justify-between p-3 rounded-md bg-secondary border">
+                             <span className="font-medium">{material.title}</span>
+                             <Button asChild variant="outline" size="sm">
                                <Link href={material.file_url} target="_blank" rel="noopener noreferrer">
-                                 <Download className="h-4 w-4" />
+                                 <Download className="mr-2 h-4 w-4" />
+                                 Download
                                </Link>
                              </Button>
                            </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-muted-foreground">No materials uploaded for this course yet.</p>
+                      <p className="text-sm text-center text-muted-foreground bg-secondary p-4 rounded-md">No materials uploaded for this course yet.</p>
                     )}
                   </AccordionContent>
                 </AccordionItem>
@@ -136,5 +152,3 @@ export default function StudentDashboardPage() {
     </div>
   );
 }
-
-    
