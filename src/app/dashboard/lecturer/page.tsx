@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Course, CourseMaterial } from "@/lib/data";
-import { courses as mockCourses, courseMaterials as mockMaterials } from "@/lib/data";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -38,6 +37,11 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 
+// Define a more specific type for course materials with the course title
+interface MaterialWithCourseTitle extends CourseMaterial {
+  courses: { title: string } | null;
+}
+
 export default function LecturerDashboardPage() {
   const { profile, user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -45,7 +49,7 @@ export default function LecturerDashboardPage() {
 
   const [loadingData, setLoadingData] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [materials, setMaterials] = useState<CourseMaterial[]>([]);
+  const [materials, setMaterials] = useState<MaterialWithCourseTitle[]>([]);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -57,53 +61,46 @@ export default function LecturerDashboardPage() {
   const [materialFile, setMaterialFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchLecturerData = async () => {
-    if (!user) return;
-    setLoadingData(true);
-    try {
-      const { data: coursesData, error: coursesError } = await supabase
-        .from('courses')
-        .select('*')
-        .eq('lecturer_id', user.id);
-      
-      if (coursesError) {
-        console.error("Error fetching courses:", coursesError);
-        toast({ title: "Failed to load courses", description: "Displaying mock data.", variant: "destructive" });
-        setCourses(mockCourses.slice(0, 1));
-      } else {
-        setCourses(coursesData || []);
-      }
-
-      const { data: materialsData, error: materialsError } = await supabase
-        .from('course_materials')
-        .select('*, courses(title)')
-        .eq('lecturer_id', user.id)
-        .order('uploaded_at', { ascending: false });
-      
-      if (materialsError) {
-        console.error("Error fetching materials:", materialsError);
-        toast({ title: "Failed to load materials", description: "Displaying mock data.", variant: "destructive" });
-        setMaterials(mockMaterials);
-      } else {
-        setMaterials(materialsData || []);
-      }
-
-    } catch (error: any) {
-      toast({ title: "Error", description: "Could not fetch dashboard data.", variant: "destructive" });
-    } finally {
-      setLoadingData(false);
-    }
-  };
-
   useEffect(() => {
     if (!authLoading) {
-      if (profile?.role !== 'lecturer') {
+      if (!user || profile?.role !== 'lecturer') {
         router.push('/dashboard');
-      } else {
-        fetchLecturerData();
+        return;
       }
+      
+      const fetchLecturerData = async () => {
+        setLoadingData(true);
+        try {
+          // Fetch courses assigned to this lecturer
+          const { data: coursesData, error: coursesError } = await supabase
+            .from('courses')
+            .select('*')
+            .eq('lecturer_id', user.id);
+          
+          if (coursesError) throw coursesError;
+          setCourses(coursesData || []);
+    
+          // Fetch all materials uploaded by this lecturer, and join the course title
+          const { data: materialsData, error: materialsError } = await supabase
+            .from('course_materials')
+            .select('*, courses(title)')
+            .eq('lecturer_id', user.id)
+            .order('uploaded_at', { ascending: false });
+          
+          if (materialsError) throw materialsError;
+          setMaterials(materialsData as MaterialWithCourseTitle[] || []);
+    
+        } catch (error: any) {
+          console.error("Error fetching lecturer data:", error);
+          toast({ title: "Error", description: "Could not fetch dashboard data.", variant: "destructive" });
+        } finally {
+          setLoadingData(false);
+        }
+      };
+
+      fetchLecturerData();
     }
-  }, [profile, authLoading, user, router]);
+  }, [profile, authLoading, user, router, toast]);
   
   const handleOpenUploadDialog = (course: Course) => {
     setSelectedCourse(course);
@@ -135,7 +132,7 @@ export default function LecturerDashboardPage() {
         }).select('*, courses(title)').single();
         if (insertError) throw insertError;
 
-        setMaterials(prev => [data, ...prev]);
+        setMaterials(prev => [data as MaterialWithCourseTitle, ...prev]);
         toast({ title: "Upload Successful!", description: `${materialTitle} has been uploaded.` });
         
         setMaterialTitle('');
@@ -184,7 +181,7 @@ export default function LecturerDashboardPage() {
       
       if (error) throw error;
 
-      setMaterials(prev => prev.map(m => m.id === editingMaterial.id ? data : m));
+      setMaterials(prev => prev.map(m => m.id === editingMaterial.id ? (data as MaterialWithCourseTitle) : m));
       toast({ title: "Success", description: "Material title updated." });
       setIsEditDialogOpen(false);
       setEditingMaterial(null);
@@ -198,10 +195,10 @@ export default function LecturerDashboardPage() {
   if (authLoading || loadingData || !profile || profile.role !== 'lecturer') {
      return (
        <div className="space-y-6">
-         <Skeleton className="h-8 w-1/2" />
-         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-           <Skeleton className="h-48 w-full" />
-           <Skeleton className="h-48 w-full" />
+         <h2 className="text-3xl font-bold font-headline">Welcome!</h2>
+         <div className="grid gap-6 md:grid-cols-2">
+           <Card><CardContent className="p-4"><Skeleton className="h-48 w-full" /></CardContent></Card>
+           <Card><CardContent className="p-4"><Skeleton className="h-48 w-full" /></CardContent></Card>
          </div>
        </div>
      );
@@ -209,7 +206,7 @@ export default function LecturerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.fullName}!</h2>
+      <h2 className="text-3xl font-bold font-headline">Welcome, {profile.full_name}!</h2>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="space-y-6">
@@ -268,7 +265,7 @@ export default function LecturerDashboardPage() {
                                 {materials.map(material => (
                                     <TableRow key={material.id}>
                                         <TableCell className="font-medium">{material.title}</TableCell>
-                                        <TableCell className="text-muted-foreground">{(material as any).courses?.title || 'Unknown'}</TableCell>
+                                        <TableCell className="text-muted-foreground">{material.courses?.title || 'Unknown'}</TableCell>
                                         <TableCell className="text-right space-x-2">
                                             <Button asChild variant="ghost" size="icon"><Link href={material.file_url} target="_blank" rel="noopener noreferrer"><Download className="h-4 w-4" /></Link></Button>
                                             <Button variant="ghost" size="icon" onClick={() => handleOpenEditDialog(material)}><Edit className="h-4 w-4" /></Button>

@@ -364,7 +364,7 @@ export default function OwnerDashboardPage() {
       <div className="flex items-center space-x-4">
         <Avatar className="h-16 w-16">
           <AvatarImage src={user?.user_metadata.avatar_url} />
-          <AvatarFallback>{profile?.fullName?.charAt(0) ?? 'O'}</AvatarFallback>
+          <AvatarFallback>{profile?.full_name?.charAt(0) ?? 'O'}</AvatarFallback>
         </Avatar>
         <div>
           <h2 className="text-2xl font-bold font-headline">Site Owner Dashboard</h2>
@@ -663,5 +663,3 @@ export default function OwnerDashboardPage() {
     </div>
   );
 }
-
-    

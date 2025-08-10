@@ -25,52 +25,49 @@ export default function StudentDashboardPage() {
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!user || profile?.role !== 'student') {
-        router.push('/dashboard');
-      } else {
-        fetchEnrolledCourses();
-      }
+    if (!authLoading && user && profile?.role === 'student') {
+        const fetchEnrolledCourses = async () => {
+          setLoadingData(true);
+          try {
+            // This query assumes a 'student_enrollments' table exists with user_id and course_id columns.
+            // It fetches the course details for each enrollment.
+            const { data, error } = await supabase
+              .from('student_enrollments')
+              .select(`
+                courses (
+                  *,
+                  course_materials (*),
+                  profiles (full_name)
+                )
+              `)
+              .eq('user_id', user.id);
+      
+            if (error) {
+              if (error.code === '42P01') { // table does not exist
+                   console.warn("Warning: 'student_enrollments' table not found. Please create it to see student courses. It should have a 'user_id' (FK to auth.users) and 'course_id' (FK to public.courses).");
+              } else {
+                  console.error("Error fetching enrolled courses:", error);
+              }
+              setEnrolledCourses([]);
+            } else {
+              // The data is nested, so we need to extract the course details.
+              // We also filter out any null entries that might occur from failed joins.
+              const courses = data.map(item => item.courses).filter(Boolean) as EnrolledCourse[];
+              setEnrolledCourses(courses);
+            }
+          } catch (e) {
+            console.error(e);
+            setEnrolledCourses([]);
+          } finally {
+            setLoadingData(false);
+          }
+        };
+      fetchEnrolledCourses();
+    } else if (!authLoading && (!user || profile?.role !== 'student')) {
+      router.push('/dashboard');
     }
   }, [profile, authLoading, user, router]);
 
-  const fetchEnrolledCourses = async () => {
-    if (!user) return;
-    setLoadingData(true);
-    try {
-      // This query assumes a 'student_enrollments' table exists with user_id and course_id columns.
-      // It fetches the course details for each enrollment.
-      const { data, error } = await supabase
-        .from('student_enrollments')
-        .select(`
-          courses (
-            *,
-            course_materials (*),
-            profiles (full_name)
-          )
-        `)
-        .eq('user_id', user.id);
-
-      if (error) {
-        if (error.code === '42P01') { // table does not exist
-             console.warn("Warning: 'student_enrollments' table not found. Please create it to see student courses. It should have a 'user_id' and 'course_id'.");
-        } else {
-            console.error("Error fetching enrolled courses:", error);
-        }
-        setEnrolledCourses([]);
-      } else {
-        // The data is nested, so we need to extract the course details.
-        // We also filter out any null entries that might occur from failed joins.
-        const courses = data.map(item => item.courses).filter(Boolean) as EnrolledCourse[];
-        setEnrolledCourses(courses);
-      }
-    } catch (e) {
-      console.error(e);
-      setEnrolledCourses([]);
-    } finally {
-      setLoadingData(false);
-    }
-  };
 
   if (authLoading || loadingData || !profile || profile.role !== 'student') {
     return (

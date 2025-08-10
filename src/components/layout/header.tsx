@@ -45,6 +45,10 @@ export function Header() {
   
   const getInitials = (name: string | undefined | null) => {
     if (name) {
+      const names = name.split(' ');
+      if (names.length > 1) {
+        return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+      }
       return name.charAt(0).toUpperCase();
     }
     if (user?.email) {
@@ -213,5 +217,3 @@ export function Header() {
     </header>
   );
 }
-
-    
