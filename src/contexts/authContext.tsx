@@ -64,15 +64,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const value = { user, profile, loading, signOut };
-  
-  // Display a global loader while the initial session is being determined.
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen">
-          <p>Loading your session...</p>
-      </div>
-    );
-  }
 
   return (
     <AuthContext.Provider value={value}>
@@ -88,5 +79,3 @@ export const useAuth = (): AuthContextType => {
   }
   return context;
 };
-
-    
