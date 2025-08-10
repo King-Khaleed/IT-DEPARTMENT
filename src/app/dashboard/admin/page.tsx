@@ -81,41 +81,51 @@ export default function AdminDashboardPage() {
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      const [usersRes, coursesRes, documentsRes, lecturersRes] = await Promise.all([
-          supabase.from('profiles').select('*').neq('email', 'owner@example.com'),
-          supabase.from('courses').select('*, lecturer:lecturer_id(full_name)'),
-          supabase.from('documents').select('*'),
-          supabase.from('profiles').select('id, full_name').eq('role', 'lecturer')
-      ]);
+      const usersRes = supabase.from('profiles').select('*').neq('email', 'owner@example.com');
+      const coursesRes = supabase.from('courses').select('*');
+      const documentsRes = supabase.from('documents').select('*');
+      const lecturersRes = supabase.from('profiles').select('id, full_name').eq('role', 'lecturer');
+      
+      const [
+          { data: usersData, error: usersError },
+          { data: coursesData, error: coursesError },
+          { data: documentsData, error: documentsError },
+          { data: lecturersData, error: lecturersError }
+      ] = await Promise.all([usersRes, coursesRes, documentsRes, lecturersRes]);
 
-      if (usersRes.error) {
-        console.error("Error fetching users", usersRes.error);
+      if (usersError) {
+        console.error("Error fetching users", usersError);
       } else {
-        setUsers(usersRes.data || []);
+        setUsers(usersData || []);
       }
 
-      if (coursesRes.error) {
-        console.error("Error fetching courses", coursesRes.error.message);
+      if (lecturersError) {
+        console.error("Error fetching lecturers", lecturersError);
+      } else {
+        setLecturers(lecturersData || []);
+      }
+      
+      if (coursesError) {
+        console.error("Error fetching courses", coursesError.message);
         setCourses(mockCourses);
       } else {
-        const formattedCourses = (coursesRes.data as any[] || []).map(c => ({
+        const lecturerMap = (lecturersData || []).reduce((acc, l) => {
+            acc[l.id] = l.full_name;
+            return acc;
+        }, {} as Record<string, string>);
+
+        const formattedCourses = (coursesData || []).map(c => ({
             ...c,
-            lecturerName: c.lecturer?.full_name || 'Unassigned'
+            lecturerName: c.lecturer_id ? lecturerMap[c.lecturer_id] : 'Unassigned'
         }));
         setCourses(formattedCourses);
       }
 
-      if (documentsRes.error) {
-        console.error("Error fetching documents", documentsRes.error);
+      if (documentsError) {
+        console.error("Error fetching documents", documentsError);
         setDocuments(mockDocuments);
       } else {
-        setDocuments(documentsRes.data || []);
-      }
-
-      if(lecturersRes.error) {
-        console.error("Error fetching lecturers", lecturersRes.error);
-      } else {
-        setLecturers(lecturersRes.data || []);
+        setDocuments(documentsData || []);
       }
 
     } catch (error: any) {
@@ -177,11 +187,14 @@ export default function AdminDashboardPage() {
             credits: 3, // Default value
             description: "Default course description.",
             fullDescription: "<p>Default full course description.</p>"
-        }).select('*, lecturer:lecturer_id(full_name)').single();
+        }).select().single();
 
         if (error) throw error;
 
-        const newCourseFormatted = { ...data, lecturerName: data.lecturer?.full_name || 'Unassigned' };
+        const newCourseFormatted = { 
+            ...data, 
+            lecturerName: newCourseLecturer ? lecturers.find(l => l.id === newCourseLecturer)?.full_name : 'Unassigned' 
+        };
         setCourses(prev => [...prev, newCourseFormatted]);
         toast({ title: "Success!", description: "New course has been added." });
         setNewCourseCode('');
@@ -500,7 +513,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-    
 
     
