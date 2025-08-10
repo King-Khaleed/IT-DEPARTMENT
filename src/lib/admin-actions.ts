@@ -3,7 +3,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { Course, Document } from './data';
-import { UserProfile, Lecturer } from '@/app/dashboard/admin/page';
+import type { UserProfile, Lecturer } from '@/app/dashboard/admin/page';
 import { courses as mockCourses, documents as mockDocuments } from './data';
 
 // This admin client can bypass RLS policies
