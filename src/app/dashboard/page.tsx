@@ -23,10 +23,8 @@ export default function DashboardRedirector() {
 
     if (user && profile) {
       const { role } = profile;
-      if (role === 'owner') {
-        router.replace('/dashboard/owner');
-      } else if (role === 'admin') {
-        router.replace('/dashboard/admin');
+      if (role === 'staff') {
+        router.replace('/dashboard/staff');
       } else if (role === 'lecturer') {
         router.replace('/dashboard/lecturer');
       } else if (role === 'student') {
