@@ -11,7 +11,7 @@ export type NewsItem = {
   date: string;
   excerpt: string;
   content: string;
-  image_url: string;
+  image_url?: string | null;
 };
 
 export type Course = {
@@ -23,6 +23,8 @@ export type Course = {
   code: string;
   fullDescription: string;
   lecturer_id?: string | null;
+  document_url?: string | null;
+  document_file_path?: string | null;
   // This will be populated client-side
   lecturerName?: string;
 };
@@ -40,6 +42,7 @@ export type GalleryImage = {
   src: string;
   alt: string | null;
   hint: string | null;
+  file_path: string;
 };
 
 export type Document = {
@@ -48,6 +51,7 @@ export type Document = {
   date: string;
   version: string | null;
   url: string;
+  file_path: string;
   type: 'newsletter' | 'timetable';
 };
 
@@ -61,3 +65,5 @@ export type CourseMaterial = {
     lecturer_id: string;
     courses?: { title: string };
 }
+
+    
