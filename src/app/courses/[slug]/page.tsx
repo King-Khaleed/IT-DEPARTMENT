@@ -5,18 +5,21 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { notFound } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { Course } from '@/lib/data';
+import type { Course, CourseMaterial } from '@/lib/data';
 import { supabase } from '@/lib/supabaseClient';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Download } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 
 type Props = {
   params: { slug: string };
 };
 
+type CourseWithMaterials = Course & {
+    course_materials: CourseMaterial[]
+}
 
 export default function CourseDetailPage({ params }: Props) {
-  const [course, setCourse] = useState<Course | null>(null);
+  const [course, setCourse] = useState<CourseWithMaterials | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +27,7 @@ export default function CourseDetailPage({ params }: Props) {
       setLoading(true);
       const { data, error } = await supabase
         .from('courses')
-        .select('*')
+        .select('*, course_materials(*)')
         .eq('slug', params.slug)
         .single();
       
@@ -33,7 +36,7 @@ export default function CourseDetailPage({ params }: Props) {
         setLoading(false);
         notFound();
       } else {
-        setCourse(data);
+        setCourse(data as CourseWithMaterials);
         setLoading(false);
       }
     }
@@ -85,15 +88,25 @@ export default function CourseDetailPage({ params }: Props) {
             dangerouslySetInnerHTML={{ __html: course.fullDescription }}
           />
 
-          {course.document_url && (
+          {course.course_materials && course.course_materials.length > 0 && (
             <div className="mt-8 pt-8 border-t">
-              <h3 className="text-xl font-bold font-headline mb-4">Course Document</h3>
-              <Button asChild>
-                <a href={course.document_url} target="_blank" rel="noopener noreferrer">
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Document
-                </a>
-              </Button>
+              <h3 className="text-xl font-bold font-headline mb-4">Course Materials</h3>
+              <ul className="space-y-3">
+                {course.course_materials.map(material => (
+                  <li key={material.id} className="flex items-center justify-between p-4 rounded-md bg-secondary border">
+                    <div className="flex items-center gap-3">
+                      <FileText className="h-5 w-5 text-muted-foreground" />
+                      <span className="font-medium">{material.title}</span>
+                    </div>
+                    <Button asChild size="sm">
+                      <a href={material.file_url} target="_blank" rel="noopener noreferrer">
+                        <Download className="mr-2 h-4 w-4" />
+                        Download
+                      </a>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -107,5 +120,3 @@ export default function CourseDetailPage({ params }: Props) {
     </div>
   );
 }
-
-    

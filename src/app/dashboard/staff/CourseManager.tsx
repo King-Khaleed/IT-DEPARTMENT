@@ -30,7 +30,6 @@ export function CourseManager() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-    const [courseDocument, setCourseDocument] = useState<File | null>(null);
     const { toast } = useToast();
 
     async function fetchCoursesAndLecturers() {
@@ -54,7 +53,6 @@ export function CourseManager() {
 
     const handleEditClick = (course: Course | null) => {
         setSelectedCourse(course);
-        setCourseDocument(null);
         setIsEditDialogOpen(true);
     };
 
@@ -76,22 +74,6 @@ export function CourseManager() {
         const formData = new FormData(event.currentTarget);
         const values = Object.fromEntries(formData.entries());
 
-        let documentUrl = selectedCourse?.document_url || '';
-        let documentFilePath = selectedCourse?.document_file_path || '';
-
-        if (courseDocument) {
-            const filePath = `course-documents/${Date.now()}-${courseDocument.name}`;
-            const { error: uploadError } = await supabase.storage.from('documents').upload(filePath, courseDocument);
-            if (uploadError) {
-                toast({ title: "Document upload error", description: uploadError.message, variant: "destructive" });
-                setIsSubmitting(false);
-                return;
-            }
-            const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(filePath);
-            documentUrl = publicUrl;
-            documentFilePath = filePath;
-        }
-
         const courseData = {
             title: values.title as string,
             code: values.code as string,
@@ -100,8 +82,6 @@ export function CourseManager() {
             fullDescription: values.fullDescription as string,
             lecturer_id: values.lecturer_id === 'unassigned' ? null : values.lecturer_id as string,
             slug: slugify(values.title as string),
-            document_url: documentUrl,
-            document_file_path: documentFilePath
         };
         
         const query = selectedCourse?.id
@@ -213,12 +193,6 @@ export function CourseManager() {
                             <Label htmlFor="fullDescription">Full Description (HTML allowed)</Label>
                             <Textarea id="fullDescription" name="fullDescription" defaultValue={selectedCourse?.fullDescription} rows={6} required />
                         </div>
-                        <div>
-                           <Label htmlFor="document">Associated Document (e.g. Syllabus)</Label>
-                           <Input id="document" name="document" type="file" onChange={(e) => e.target.files && setCourseDocument(e.target.files[0])} accept=".pdf,.doc,.docx" />
-                           {courseDocument && <p className="text-sm mt-2 text-muted-foreground">New: {courseDocument.name}</p>}
-                           {!courseDocument && selectedCourse?.document_url && <p className="text-sm mt-2 text-muted-foreground">Current: <a href={selectedCourse.document_url} target="_blank" rel="noopener noreferrer" className="underline">View Document</a></p>}
-                        </div>
                         <DialogFooter>
                             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
                             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Saving...' : 'Save Course'}</Button>
@@ -229,5 +203,3 @@ export function CourseManager() {
         </Card>
     );
 }
-
-    

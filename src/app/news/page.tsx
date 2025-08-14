@@ -1,7 +1,6 @@
 
 "use client"
 import { Card, CardContent } from '@/components/ui/card';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Calendar } from 'lucide-react';
@@ -48,7 +47,6 @@ export default function NewsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {Array.from({length: 3}).map((_, i) => (
                     <Card key={i} className="overflow-hidden flex flex-col">
-                        <Skeleton className="h-48 w-full"/>
                         <CardContent className="p-6 flex-grow flex flex-col">
                             <Skeleton className="h-4 w-1/2 mb-4"/>
                             <Skeleton className="h-6 w-full mb-2"/>
@@ -61,18 +59,6 @@ export default function NewsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {newsItems.map((item) => (
             <Card key={item.slug} className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
-              {item.image_url && (
-                <Link href={`/news/${item.slug}`} className="block">
-                    <Image
-                    src={item.image_url}
-                    alt={item.title}
-                    data-ai-hint="technology news"
-                    width={800}
-                    height={600}
-                    className="w-full h-48 object-cover"
-                    />
-                </Link>
-              )}
               <CardContent className="p-6 flex-grow flex flex-col">
                 <div className="flex-grow">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
@@ -106,5 +92,3 @@ export default function NewsPage() {
     </div>
   );
 }
-
-    
