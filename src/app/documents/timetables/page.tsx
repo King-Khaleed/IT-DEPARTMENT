@@ -1,4 +1,5 @@
-import { Document } from "@/lib/data";
+
+"use client"
 import {
   Table,
   TableBody,
@@ -11,29 +12,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { Skeleton } from "@/components/ui/skeleton";
 
-async function getTimetables() {
-  try {
-    const { data, error } = await supabase
-      .from('documents')
-      .select('*')
-      .eq('type', 'timetable')
-      .order('date', { ascending: false });
+// Placeholder data
+const timetables = [
+    { id: 1, title: 'Fall 2023 - CS Undergraduate', date: '2023-08-15', version: 'Final', url: '#' },
+    { id: 2, title: 'Fall 2023 - IT Graduate', date: '2023-08-15', version: 'Final', url: '#' },
+];
 
-    if (error) {
-      console.error('Error fetching timetables:', error);
-      return [];
-    }
-    return data || [];
-  } catch (error) {
-    console.error('Error in getTimetables:', error);
-    return [];
-  }
-}
-
-export default async function TimetablesPage() {
-  const timetables: Document[] = await getTimetables();
+export default function TimetablesPage() {
+  const loading = false; // Set to false to show placeholder data
 
   return (
     <div className="bg-background">
@@ -53,7 +41,12 @@ export default async function TimetablesPage() {
             <CardDescription>All published academic timetables are available for download.</CardDescription>
           </CardHeader>
           <CardContent>
-            {timetables.length > 0 ? (
+            {loading ? (
+                 <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            ) : timetables.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -64,8 +57,8 @@ export default async function TimetablesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {timetables.map((item, index) => (
-                    <TableRow key={index}>
+                  {timetables.map((item) => (
+                    <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.title}</TableCell>
                       <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
                       <TableCell>{item.version}</TableCell>

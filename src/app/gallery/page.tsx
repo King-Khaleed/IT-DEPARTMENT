@@ -1,42 +1,27 @@
+
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
-import { GalleryImage } from '@/lib/data';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
-import { supabase } from '@/lib/supabaseClient';
 import { Skeleton } from '@/components/ui/skeleton';
 
+// Placeholder data
+const images = [
+    { id: 1, src: 'https://placehold.co/600x400.png', alt: 'Students in a computer lab', hint: 'computer lab' },
+    { id: 2, src: 'https://placehold.co/600x400.png', alt: 'Campus building on a sunny day', hint: 'university campus' },
+    { id: 3, src: 'https://placehold.co/600x400.png', alt: 'Annual tech fair event', hint: 'university event' },
+    { id: 4, src: 'https://placehold.co/600x400.png', alt: 'Networking hardware in a server room', hint: 'server room' },
+    { id: 5, src: 'https://placehold.co/600x400.png', alt: 'Guest speaker giving a lecture', hint: 'university lecture' },
+    { id: 6, src: 'https://placehold.co/600x400.png', alt: 'Group of students collaborating', hint: 'students studying' },
+    { id: 7, src: 'https://placehold.co/600x400.png', alt: 'Library interior', hint: 'library books' },
+    { id: 8, src: 'https://placehold.co/600x400.png', alt: 'Graduation ceremony', hint: 'graduation ceremony' },
+];
+
 export default function GalleryPage() {
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const loading = false; // Set to false to show placeholder data
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function getGalleryImages() {
-      try {
-        const { data, error } = await supabase
-          .from('gallery_images')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          console.error('Error fetching gallery images:', error);
-          setImages([]); // Fallback to empty array
-        } else {
-          setImages(data || []);
-        }
-      } catch (error) {
-        console.error('Error in getGalleryImages:', error);
-        setImages([]); // Fallback to empty array
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    getGalleryImages();
-  }, []);
 
   return (
     <div className="bg-background">

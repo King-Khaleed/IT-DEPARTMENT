@@ -1,49 +1,26 @@
 
-
+"use client"
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { StaffMember } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
 import Image from "next/image";
-import { supabase } from "@/lib/supabaseClient";
 
-type SiteConfig = {
-  [key: string]: string;
+// Placeholder data - this will be replaced by a Supabase query
+const staffMembers = [
+  { id: 1, name: 'Dr. Evelyn Reed', title: 'Head of Department', email: 'e.reed@university.edu', imageUrl: 'https://placehold.co/400x400.png' },
+  { id: 2, name: 'John Carter', title: 'Lead Network Engineer', email: 'j.carter@university.edu', imageUrl: 'https://placehold.co/400x400.png' },
+  { id: 3, name: 'Alice Wong', title: 'Senior Systems Analyst', email: 'a.wong@university.edu', imageUrl: 'https://placehold.co/400x400.png' },
+  { id: 4, name: 'Michael Davis', title: 'IT Support Specialist', email: 'm.davis@university.edu', imageUrl: 'https://placehold.co/400x400.png' },
+];
+
+const content = {
+  mission_statement: 'To deliver reliable, secure, and innovative technology services that support the academic, research, and administrative functions of the university.',
+  vision_statement: 'To be a strategic partner and a leader in leveraging technology to foster an environment of academic excellence and innovation.',
+  about_history: 'Founded alongside the university in 1985, the IT Department began as a small team managing a handful of computer labs. Over the decades, we have grown in lockstep with the rapid evolution of technology. From the dial-up era to today\'s high-speed fiber optic network, our department has been at the forefront of integrating new technologies into the campus experience. We have pioneered e-learning initiatives, built a robust and secure network infrastructure, and empowered countless students and researchers with the tools they need to succeed. Our history is one of continuous adaptation and unwavering commitment to service.'
 };
 
-async function getStaffMembers() {
-  try {
-    const { data, error } = await supabase.from('staff_members').select('*');
-    if (error) throw error;
-    return data || [];
-  } catch (error) {
-    console.error('Error fetching staff members:', error);
-    return [];
-  }
-}
-
-async function getAboutPageContent() {
-  try {
-    const { data, error } = await supabase.from('site_config').select('id, value').in('id', ['mission_statement', 'vision_statement', 'about_history']);
-    if (error) throw error;
-    
-    return (data || []).reduce((acc, item) => {
-      acc[item.id] = item.value;
-      return acc;
-    }, {} as SiteConfig);
-
-  } catch (error) {
-    console.error("Failed to fetch about page content:", error);
-    return {
-      mission_statement: 'To deliver reliable, secure, and innovative technology services...',
-      vision_statement: 'To be a strategic partner and a leader in leveraging technology...',
-      about_history: 'Founded alongside the university in 1985, the IT Department began as a small team managing a handful of computer labs. Over the decades, we have grown in lockstep with the rapid evolution of technology. From the dial-up era to today\'s high-speed fiber optic network, our department has been at the forefront of integrating new technologies into the campus experience. We have pioneered e-learning initiatives, built a robust and secure network infrastructure, and empowered countless students and researchers with the tools they need to succeed. Our history is one of continuous adaptation and unwavering commitment to service.'
-    };
-  }
-}
-
-export default async function AboutPage() {
-  const staffMembers: StaffMember[] = await getStaffMembers();
-  const content = await getAboutPageContent();
+export default function AboutPage() {
+  const loading = false; // Set to false to show placeholder data
 
   return (
     <div className="bg-background">
@@ -109,10 +86,20 @@ export default async function AboutPage() {
               Our department is powered by a team of skilled and passionate professionals dedicated to supporting the university's mission.
             </p>
           </div>
-          {staffMembers.length > 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center gap-2">
+                    <Skeleton className="w-24 h-24 rounded-full"/>
+                    <Skeleton className="h-6 w-3/4"/>
+                    <Skeleton className="h-4 w-1/2"/>
+                </div>
+              ))}
+            </div>
+          ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
               {staffMembers.map((member) => (
-                <Card key={member.name} className="text-center p-6 shadow-lg hover:shadow-xl hover:-translate-y-2 transition-transform duration-300">
+                <Card key={member.id} className="text-center p-6 shadow-lg hover:shadow-xl hover:-translate-y-2 transition-transform duration-300">
                   <Avatar className="w-24 h-24 mx-auto mb-4 ring-4 ring-primary/20">
                     <AvatarImage src={member.imageUrl} alt={member.name} data-ai-hint="professional headshot"/>
                     <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
@@ -123,10 +110,6 @@ export default async function AboutPage() {
                 </Card>
               ))}
             </div>
-          ) : (
-            <Card className="text-center p-8">
-                <p>No staff members listed yet. Please check back later.</p>
-            </Card>
           )}
         </section>
       </main>

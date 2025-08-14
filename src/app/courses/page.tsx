@@ -1,4 +1,5 @@
-import { Course } from '@/lib/data';
+
+"use client"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Accordion,
@@ -8,24 +9,17 @@ import {
 } from "@/components/ui/accordion"
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabaseClient';
 
-async function getCourses() {
-    try {
-        const { data, error } = await supabase.from('courses').select('*').order('code');
-        if (error) {
-            console.error('Error fetching courses:', error);
-            return [];
-        }
-        return data || [];
-    } catch(error) {
-        console.error('Error in getCourses:', error);
-        return [];
-    }
-}
+// Placeholder data
+const courses = [
+  { slug: 'intro-to-programming', code: 'CS101', credits: 3, title: 'Introduction to Programming', description: 'A foundational course on the principles of programming using Python. No prior experience required.' },
+  { slug: 'data-structures', code: 'CS201', credits: 3, title: 'Data Structures', description: 'An in-depth study of fundamental data structures, including lists, stacks, queues, trees, and graphs.' },
+  { slug: 'database-systems', code: 'IT350', credits: 3, title: 'Database Systems', description: 'Covers the design, implementation, and management of relational database systems and SQL.' },
+  { slug: 'network-security', code: 'IT440', credits: 3, title: 'Network Security', description: 'Explore the principles of network security, including cryptography, firewalls, and intrusion detection systems.' },
+];
 
-export default async function CoursesPage() {
-  const courses: Course[] = await getCourses();
+export default function CoursesPage() {
+  const loading = false; // Set to false to show placeholder data
 
   return (
     <div className="bg-background">
@@ -39,7 +33,9 @@ export default async function CoursesPage() {
       </header>
 
       <main className="container mx-auto px-4 py-16">
-        {courses.length > 0 ? (
+        {loading ? (
+          <p>Loading courses...</p>
+        ) : courses.length > 0 ? (
         <div className="space-y-8">
           {courses.map((course) => (
              <Card key={course.slug} className="shadow-lg hover:shadow-xl transition-shadow duration-300">

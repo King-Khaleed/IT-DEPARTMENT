@@ -1,50 +1,27 @@
 
-import { notFound } from 'next/navigation';
+"use client"
 import Image from 'next/image';
 import { Calendar, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabaseClient';
-import { NewsItem } from '@/lib/data';
+import { notFound } from 'next/navigation';
 
 type Props = {
   params: { slug: string };
 };
 
-export async function generateStaticParams() {
-  try {
-    const { data: newsItems, error } = await supabase.from('news_items').select('slug');
-    if (error || !newsItems) return [];
-    return newsItems.map((item) => ({
-        slug: item.slug,
-    }));
-  } catch(error) {
-    return [];
-  }
-}
+// Placeholder for a single article
+const article = {
+    title: 'New Cybersecurity Initiative Launched',
+    date: '2023-10-26',
+    content: '<p>The IT Department is proud to announce a new campus-wide cybersecurity awareness program aimed at protecting our digital community. This initiative, named "SecureU", will include a series of workshops, online training modules, and phishing simulations throughout the academic year.</p><p>Our goal is to empower every student, faculty, and staff member with the knowledge to identify and avoid cyber threats. "In today\'s digital age, cybersecurity is a shared responsibility," said Dr. Evelyn Reed, Head of the IT Department. "The SecureU program is a critical step in building a more resilient and secure campus network."</p><p>The program kicks off next month with a keynote address from a leading cybersecurity expert. All university members are encouraged to participate.</p>',
+    image_url: 'https://placehold.co/1200x400.png',
+};
 
-async function getArticle(slug: string): Promise<NewsItem | null> {
-    try {
-        const { data, error } = await supabase
-            .from('news_items')
-            .select('*')
-            .eq('slug', slug)
-            .single();
-        
-        if (error) {
-            console.error('Error fetching article:', error);
-            return null;
-        }
-        return data;
-    } catch (error) {
-        console.error('Error in getArticle:', error);
-        return null;
-    }
-}
-
-export default async function NewsArticlePage({ params }: Props) {
-  const article = await getArticle(params.slug);
+export default function NewsArticlePage({ params }: Props) {
+  // In a real app, you would fetch article data based on params.slug
+  // If no article is found, you would call notFound().
 
   if (!article) {
     notFound();
@@ -58,7 +35,7 @@ export default async function NewsArticlePage({ params }: Props) {
           alt={article.title}
           data-ai-hint="technology news"
           fill={true}
-          objectFit="cover"
+          style={{objectFit: "cover"}}
           className="absolute z-0 opacity-20"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
@@ -93,5 +70,3 @@ export default async function NewsArticlePage({ params }: Props) {
     </div>
   );
 }
-
-    

@@ -1,48 +1,27 @@
-import { notFound } from 'next/navigation';
+
+"use client"
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabaseClient';
-import { Course } from '@/lib/data';
+import { notFound } from 'next/navigation';
 
 type Props = {
   params: { slug: string };
 };
 
-export async function generateStaticParams() {
-    try {
-        const { data: courses, error } = await supabase.from('courses').select('slug');
-        if (error || !courses) return [];
-        return courses.map((course) => ({
-            slug: course.slug,
-        }));
-    } catch (error) {
-        return [];
-    }
-}
-
-async function getCourse(slug: string): Promise<Course | null> {
-    try {
-        const { data, error } = await supabase
-            .from('courses')
-            .select('*')
-            .eq('slug', slug)
-            .single();
-
-        if (error) {
-            console.error('Error fetching course:', error);
-            return null;
-        }
-        return data;
-    } catch (error) {
-        console.error('Error in getCourse:', error);
-        return null;
-    }
-}
+// Placeholder for a single course
+const course = {
+  code: 'CS101',
+  title: 'Introduction to Programming',
+  credits: 3,
+  fullDescription: '<p>This course introduces the fundamental concepts of procedural programming. Topics include data types, control structures, functions, arrays, and the mechanics of running, testing, and debugging. The course uses the Python programming language to illustrate these concepts. Students will solve a variety of computational problems, gaining hands-on experience in software development.</p><p>By the end of this course, students will be able to:<ul><li>Understand basic programming constructs.</li><li>Design and implement small-scale Python programs.</li><li>Apply problem-solving skills to computational challenges.</li><li>Debug and test their code effectively.</li></ul></p>'
+};
 
 
-export default async function CourseDetailPage({ params }: Props) {
-  const course = await getCourse(params.slug);
+export default function CourseDetailPage({ params }: Props) {
+  // In a real app, you would fetch course data based on params.slug
+  // For this placeholder, we'll just use the static course object.
+  // If no course was found, you would call notFound().
 
   if (!course) {
     notFound();

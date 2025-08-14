@@ -1,13 +1,14 @@
 
 import { supabase } from './supabaseClient';
 
-export type Role = 'student' | 'lecturer' | 'admin' | 'owner';
+export type Role = 'student' | 'lecturer' | 'staff' | 'admin';
 
 export interface UserProfile {
   id: string;
   full_name: string;
   email: string;
   role: Role;
+  avatar_url?: string;
 }
 
 /**
@@ -19,9 +20,10 @@ export async function fetchUserProfile(): Promise<UserProfile | null> {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    // This should not happen if called from within an auth-protected context,
-    // but it's a good safeguard.
-    throw new Error('No user session found.');
+    // This can happen if the session expires or token is invalid.
+    // The AuthProvider will handle this by signing the user out.
+    console.warn('No user session found while fetching profile.');
+    return null;
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -40,5 +42,3 @@ export async function fetchUserProfile(): Promise<UserProfile | null> {
   // Return the profile data, or null if it doesn't exist yet.
   return profile as UserProfile | null;
 }
-
-    

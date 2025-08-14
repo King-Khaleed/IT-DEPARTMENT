@@ -2,12 +2,13 @@
 "use client";
 
 import AdminDashboardClient from "./AdminDashboardClient";
+import type { Role } from '@/lib/user';
 
 export type UserProfile = {
   id: string;
   full_name: string;
   email: string;
-  role: "student" | "lecturer" | "admin" | "owner";
+  role: Role;
 };
 
 export type Lecturer = {

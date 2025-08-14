@@ -1,44 +1,26 @@
 
+"use client"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wifi, Laptop, Users, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { Skeleton } from "@/components/ui/skeleton";
 
-type SiteConfig = {
-  [key: string]: string;
+// Placeholder data
+const content = {
+  hero_title: 'Welcome to the IT Department',
+  hero_subtitle: 'Empowering our university with technology, innovation, and unwavering support.',
+  hero_image_url: 'https://placehold.co/1920x1080.png',
+  hod_name: 'Dr. Evelyn Reed',
+  hod_bio: 'It is my pleasure to welcome you to the IT Department\'s official portal. Our mission is to provide cutting-edge technology and reliable support to empower our students, faculty, and staff. We are committed to fostering an environment of innovation and academic excellence through technology. Explore our services and resources, and please do not hesitate to reach out to our team for assistance.',
+  hod_image_url: 'https://placehold.co/600x600.png',
+  mission_statement: 'To deliver reliable, secure, and innovative technology services that support the academic, research, and administrative functions of the university.',
+  vision_statement: 'To be a strategic partner and a leader in leveraging technology to foster an environment of academic excellence and innovation.'
 };
 
-async function getHomepageContent() {
-  try {
-    const { data, error } = await supabase.from('site_config').select('id, value');
-    if (error) throw error;
-    
-    return (data || []).reduce((acc, item) => {
-      acc[item.id] = item.value;
-      return acc;
-    }, {} as SiteConfig);
-
-  } catch (error) {
-    console.error("Failed to fetch homepage content:", error);
-    // Return default values on error
-    return {
-      hero_title: 'Welcome to the IT Department',
-      hero_subtitle: 'Empowering our university with technology, innovation, and unwavering support.',
-      hero_image_url: 'https://placehold.co/1920x1080.png',
-      hod_name: 'Dr. Evelyn Reed',
-      hod_bio: '"It is my pleasure to welcome you..."',
-      hod_image_url: 'https://placehold.co/600x600.png',
-      mission_statement: 'To deliver reliable, secure, and innovative technology services...',
-      vision_statement: 'To be a strategic partner and a leader in leveraging technology...'
-    };
-  }
-}
-
-
-export default async function Home() {
-  const content = await getHomepageContent();
+export default function Home() {
+  const loading = false; // Set to false to show placeholder data
 
   const services = [
     {
@@ -72,17 +54,21 @@ export default async function Home() {
             src={content.hero_image_url}
             alt="University Campus"
             data-ai-hint="university campus"
-            layout="fill"
-            objectFit="cover"
+            fill
+            style={{objectFit: 'cover'}}
             className="absolute z-0 opacity-30"
           />
           <div className="z-10 p-4">
-            <h1 className="text-4xl md:text-6xl font-bold font-headline mb-4">
-              {content.hero_title}
-            </h1>
-            <p className="text-lg md:text-xl max-w-3xl mx-auto mb-8">
-              {content.hero_subtitle}
-            </p>
+            {loading ? <Skeleton className="h-14 w-96 mb-4"/> : 
+                <h1 className="text-4xl md:text-6xl font-bold font-headline mb-4">
+                {content.hero_title}
+                </h1>
+            }
+            {loading ? <Skeleton className="h-6 w-full max-w-3xl mx-auto mb-8"/> :
+                <p className="text-lg md:text-xl max-w-3xl mx-auto mb-8">
+                {content.hero_subtitle}
+                </p>
+            }
             <Button asChild size="lg">
               <Link href="/about">Learn More</Link>
             </Button>
@@ -95,22 +81,30 @@ export default async function Home() {
             <Card className="overflow-hidden shadow-lg border-none">
               <div className="md:flex">
                 <div className="md:w-1/3">
-                  <Image
-                    src={content.hod_image_url}
-                    data-ai-hint="department head"
-                    alt="Head of Department"
-                    width={600}
-                    height={600}
-                    className="h-full w-full object-cover"
-                  />
+                    {loading ? <Skeleton className="w-full h-full min-h-[300px]"/> :
+                        <Image
+                            src={content.hod_image_url}
+                            data-ai-hint="department head"
+                            alt="Head of Department"
+                            width={600}
+                            height={600}
+                            className="h-full w-full object-cover"
+                        />
+                    }
                 </div>
                 <div className="md:w-2/3 p-8 md:p-12 flex flex-col justify-center">
                   <h2 className="text-3xl font-headline font-bold mb-4">Message from the HOD</h2>
-                  <p className="text-muted-foreground mb-4">
-                    {content.hod_bio}
-                  </p>
-                  <p className="font-bold text-lg">{content.hod_name}</p>
-                  <p className="text-sm text-muted-foreground">Head of Department, Information Technology</p>
+                  {loading ? <Skeleton className="h-24 w-full mb-4"/> :
+                    <p className="text-muted-foreground mb-4">
+                        {content.hod_bio}
+                    </p>
+                  }
+                   {loading ? <Skeleton className="h-6 w-48"/> :
+                    <>
+                        <p className="font-bold text-lg">{content.hod_name}</p>
+                        <p className="text-sm text-muted-foreground">Head of Department, Information Technology</p>
+                    </>
+                  }
                 </div>
               </div>
             </Card>
@@ -167,5 +161,3 @@ export default async function Home() {
     </div>
   );
 }
-
-    

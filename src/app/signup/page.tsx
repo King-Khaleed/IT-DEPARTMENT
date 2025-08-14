@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useAuth } from "@/contexts/authContext"
 import { useEffect, useState } from "react"
+import { Role } from "@/lib/user"
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters."),
@@ -64,9 +65,13 @@ export default function SignupPage() {
     setIsSubmitting(true);
     const { email, password, fullName, role } = values;
 
+    // The 'admin' role should not be self-selectable. It should be assigned by another admin.
+    // We are replacing it with 'staff' which is a more appropriate self-selectable role.
+    const selectedRole = role === 'admin' ? 'staff' : role;
+
     const metadata = {
         full_name: fullName,
-        role: role,
+        role: selectedRole,
     };
 
     console.log("Attempting signup with metadata:", metadata);
@@ -95,10 +100,9 @@ export default function SignupPage() {
       title: "Account Created!",
       description: "Please check your email to verify your account.",
     });
-
-    // On success, the onAuthStateChange listener in AuthProvider will detect the new user
-    // and handle fetching their profile, which is created by the DB trigger.
-    // The user will be redirected once the profile is loaded.
+    
+    // The onAuthStateChange listener in AuthProvider will handle redirection
+    // after the user verifies their email and logs in.
     setIsSubmitting(false);
   }
 
@@ -165,7 +169,7 @@ export default function SignupPage() {
                   name="role"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Role</FormLabel>
+                      <FormLabel>I am a...</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -175,7 +179,7 @@ export default function SignupPage() {
                         <SelectContent>
                           <SelectItem value="student">Student</SelectItem>
                           <SelectItem value="lecturer">Lecturer</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="admin">Staff</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

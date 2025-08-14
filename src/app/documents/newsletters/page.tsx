@@ -1,4 +1,5 @@
-import { Document } from "@/lib/data";
+
+"use client"
 import {
   Table,
   TableBody,
@@ -11,29 +12,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { Skeleton } from "@/components/ui/skeleton";
 
-async function getNewsletters() {
-  try {
-    const { data, error } = await supabase
-      .from('documents')
-      .select('*')
-      .eq('type', 'newsletter')
-      .order('date', { ascending: false });
+// Placeholder data
+const newsletters = [
+    { id: 1, title: 'IT Insights - Q3 2023', date: '2023-09-30', version: '3.1', url: '#' },
+    { id: 2, title: 'Welcome Back Students - Q2 2023', date: '2023-07-05', version: '3.0', url: '#' },
+];
 
-    if (error) {
-      console.error('Error fetching newsletters:', error);
-      return [];
-    }
-    return data || [];
-  } catch (error) {
-    console.error('Error in getNewsletters:', error);
-    return [];
-  }
-}
-
-export default async function NewslettersPage() {
-  const newsletters: Document[] = await getNewsletters();
+export default function NewslettersPage() {
+  const loading = false; // Set to false to show placeholder data
 
   return (
     <div className="bg-background">
@@ -53,7 +41,13 @@ export default async function NewslettersPage() {
             <CardDescription>All published newsletters are available for download.</CardDescription>
           </CardHeader>
           <CardContent>
-            {newsletters.length > 0 ? (
+            {loading ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            ) : newsletters.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -64,8 +58,8 @@ export default async function NewslettersPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {newsletters.map((item, index) => (
-                    <TableRow key={index}>
+                  {newsletters.map((item) => (
+                    <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.title}</TableCell>
                       <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
                       <TableCell>{item.version}</TableCell>
