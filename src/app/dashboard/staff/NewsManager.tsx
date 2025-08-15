@@ -22,6 +22,7 @@ export function NewsManager() {
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedItem, setSelectedItem] = useState<NewsItem | null>(null);
+    const [imageFile, setImageFile] = useState<File | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const { toast } = useToast();
 
@@ -42,10 +43,18 @@ export function NewsManager() {
 
     const handleEditClick = (item: NewsItem | null) => {
         setSelectedItem(item);
+        setImageFile(null);
         setIsEditDialogOpen(true);
     };
 
     const handleDelete = async (item: NewsItem) => {
+        // Delete image from storage if it exists
+        if (item.image_url) {
+            const path = item.image_url.split('/news-images/')[1];
+            if (path) {
+                await supabase.storage.from('news-images').remove([path]);
+            }
+        }
         const { error } = await supabase.from('news_items').delete().eq('id', item.id!);
         if (error) {
             toast({ title: "Error deleting news item", description: error.message, variant: "destructive" });
@@ -62,12 +71,26 @@ export function NewsManager() {
         setIsSubmitting(true);
         const formData = new FormData(event.currentTarget);
         const values = Object.fromEntries(formData.entries());
+        let imageUrl = selectedItem?.image_url || null;
+
+        if (imageFile) {
+             const filePath = `public/${Date.now()}-${imageFile.name}`;
+             const { error: uploadError } = await supabase.storage.from('news-images').upload(filePath, imageFile);
+             if (uploadError) {
+                 toast({ title: "Image Upload Error", description: uploadError.message, variant: "destructive" });
+                 setIsSubmitting(false);
+                 return;
+             }
+             const { data: { publicUrl } } = supabase.storage.from('news-images').getPublicUrl(filePath);
+             imageUrl = publicUrl;
+        }
 
         const newsData = {
             title: values.title as string,
             excerpt: values.excerpt as string,
             content: values.content as string,
             slug: slugify(values.title as string),
+            image_url: imageUrl,
             date: new Date().toISOString()
         };
         
@@ -143,6 +166,11 @@ export function NewsManager() {
                         <div>
                             <Label htmlFor="title">Title</Label>
                             <Input id="title" name="title" defaultValue={selectedItem?.title} required />
+                        </div>
+                        <div>
+                           <Label htmlFor="image">Featured Image (Optional)</Label>
+                           <Input id="image" name="image" type="file" onChange={(e) => e.target.files && setImageFile(e.target.files[0])} accept="image/*" />
+                           {selectedItem?.image_url && !imageFile && <p className="text-sm text-muted-foreground mt-2">Current image is set. Upload a new one to replace it.</p>}
                         </div>
                         <div>
                             <Label htmlFor="excerpt">Excerpt</Label>

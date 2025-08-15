@@ -6,21 +6,39 @@ import { Wifi, Laptop, Users, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
 
-// Placeholder data
-const content = {
-  hero_title: 'Welcome to the IT Department',
-  hero_subtitle: 'Empowering our university with technology, innovation, and unwavering support.',
-  hero_image_url: 'https://placehold.co/1920x1080.png',
-  hod_name: 'Dr. Evelyn Reed',
-  hod_bio: 'It is my pleasure to welcome you to the IT Department\'s official portal. Our mission is to provide cutting-edge technology and reliable support to empower our students, faculty, and staff. We are committed to fostering an environment of innovation and academic excellence through technology. Explore our services and resources, and please do not hesitate to reach out to our team for assistance.',
-  hod_image_url: 'https://placehold.co/600x600.png',
-  mission_statement: 'To deliver reliable, secure, and innovative technology services that support the academic, research, and administrative functions of the university.',
-  vision_statement: 'To be a strategic partner and a leader in leveraging technology to foster an environment of academic excellence and innovation.'
-};
+interface SiteConfig {
+  hero_title: string;
+  hero_subtitle: string;
+  hod_name: string;
+  hod_bio: string;
+  mission_statement: string;
+  vision_statement: string;
+}
 
 export default function Home() {
-  const loading = false; // Set to false to show placeholder data
+  const [content, setContent] = useState<Partial<SiteConfig>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchContent() {
+      setLoading(true);
+      const { data, error } = await supabase.from('site_config').select('id, value');
+      if (error) {
+        console.error("Error fetching site config:", error);
+      } else {
+        const config = data.reduce((acc, item) => {
+          acc[item.id as keyof SiteConfig] = item.value ?? '';
+          return acc;
+        }, {} as Partial<SiteConfig>);
+        setContent(config);
+      }
+      setLoading(false);
+    }
+    fetchContent();
+  }, []);
 
   const services = [
     {
@@ -51,12 +69,13 @@ export default function Home() {
         {/* Hero Section */}
         <section className="relative h-[60vh] min-h-[400px] w-full flex items-center justify-center text-center text-white bg-slate-800">
           <Image
-            src={content.hero_image_url}
+            src="/images/hero-background.jpg"
             alt="University Campus"
             data-ai-hint="university campus"
             fill
             style={{objectFit: 'cover'}}
             className="absolute z-0 opacity-30"
+            priority
           />
           <div className="z-10 p-4">
             {loading ? <Skeleton className="h-14 w-96 mb-4"/> : 
@@ -80,24 +99,24 @@ export default function Home() {
           <div className="container mx-auto px-4">
             <Card className="overflow-hidden shadow-lg border-none">
               <div className="md:flex">
-                <div className="md:w-1/3">
-                    {loading ? <Skeleton className="w-full h-full min-h-[300px]"/> :
+                <div className="md:w-1/3 relative min-h-[300px]">
+                    {loading ? <Skeleton className="w-full h-full"/> :
                         <Image
-                            src={content.hod_image_url}
-                            data-ai-hint="department head"
+                            src="/images/hod-portrait.jpg"
+                            data-ai-hint="professional headshot"
                             alt="Head of Department"
-                            width={600}
-                            height={600}
-                            className="h-full w-full object-cover"
+                            fill
+                            style={{objectFit: 'cover'}}
+                            className="h-full w-full"
                         />
                     }
                 </div>
                 <div className="md:w-2/3 p-8 md:p-12 flex flex-col justify-center">
                   <h2 className="text-3xl font-headline font-bold mb-4">Message from the HOD</h2>
                   {loading ? <Skeleton className="h-24 w-full mb-4"/> :
-                    <p className="text-muted-foreground mb-4">
+                    <blockquote className="text-muted-foreground mb-4 border-l-4 border-primary pl-4 italic">
                         {content.hod_bio}
-                    </p>
+                    </blockquote>
                   }
                    {loading ? <Skeleton className="h-6 w-48"/> :
                     <>

@@ -1,27 +1,32 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-
-// Placeholder data
-const images = [
-    { id: 1, src: 'https://placehold.co/600x400.png', alt: 'Students in a computer lab', hint: 'computer lab' },
-    { id: 2, src: 'https://placehold.co/600x400.png', alt: 'Campus building on a sunny day', hint: 'university campus' },
-    { id: 3, src: 'https://placehold.co/600x400.png', alt: 'Annual tech fair event', hint: 'university event' },
-    { id: 4, src: 'https://placehold.co/600x400.png', alt: 'Networking hardware in a server room', hint: 'server room' },
-    { id: 5, src: 'https://placehold.co/600x400.png', alt: 'Guest speaker giving a lecture', hint: 'university lecture' },
-    { id: 6, src: 'https://placehold.co/600x400.png', alt: 'Group of students collaborating', hint: 'students studying' },
-    { id: 7, src: 'https://placehold.co/600x400.png', alt: 'Library interior', hint: 'library books' },
-    { id: 8, src: 'https://placehold.co/600x400.png', alt: 'Graduation ceremony', hint: 'graduation ceremony' },
-];
+import { supabase } from '@/lib/supabaseClient';
+import type { GalleryImage } from '@/lib/data';
 
 export default function GalleryPage() {
-  const loading = false; // Set to false to show placeholder data
+  const [images, setImages] = useState<GalleryImage[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchImages() {
+      setLoading(true);
+      const { data, error } = await supabase.from('gallery_images').select('*').order('created_at', { ascending: false });
+      if (error) {
+        console.error("Error fetching gallery images:", error);
+      } else {
+        setImages(data);
+      }
+      setLoading(false);
+    }
+    fetchImages();
+  }, []);
 
   return (
     <div className="bg-background">
@@ -38,7 +43,7 @@ export default function GalleryPage() {
         {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {Array.from({ length: 8 }).map((_, i) => (
-                    <Skeleton key={i} className="w-full h-[250px] rounded-lg" />
+                    <Skeleton key={i} className="w-full h-64 rounded-lg" />
                 ))}
             </div>
         ) : images.length > 0 ? (
@@ -49,14 +54,15 @@ export default function GalleryPage() {
                 className="overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group"
                 onClick={() => setSelectedImage(image.src)}
               >
-                <div className="aspect-w-1 aspect-h-1">
+                <div className="aspect-w-1 aspect-h-1 relative h-64 w-full">
                   <Image
                     src={image.src}
                     alt={image.alt || 'Gallery image'}
                     data-ai-hint={image.hint || 'university event'}
-                    width={600}
-                    height={400}
+                    fill
+                    style={{objectFit: 'cover'}}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                   />
                 </div>
               </Card>

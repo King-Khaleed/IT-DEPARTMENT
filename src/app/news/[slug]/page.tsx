@@ -42,7 +42,7 @@ export default function NewsArticlePage({ params }: Props) {
   if (loading) {
     return (
         <div className="bg-background">
-             <header className="relative h-[40vh] min-h-[300px] w-full">
+             <header className="relative h-[40vh] min-h-[300px] w-full bg-secondary">
                 <div className="container mx-auto px-4 h-full flex flex-col justify-end pb-12 relative z-10">
                     <Skeleton className="h-12 w-3/4 mb-4" />
                     <Skeleton className="h-6 w-1/2" />
@@ -60,14 +60,22 @@ export default function NewsArticlePage({ params }: Props) {
   }
 
   if (!article) {
-    // This will be caught by the notFound() in the effect, but as a fallback
     return notFound();
   }
 
   return (
     <div className="bg-background">
       <header className="relative w-full py-20 bg-secondary">
-        <div className="container mx-auto px-4 text-center">
+         {article.image_url && (
+            <Image
+              src={article.image_url}
+              alt={article.title}
+              fill
+              style={{objectFit: 'cover'}}
+              className="absolute inset-0 w-full h-full opacity-20"
+            />
+          )}
+        <div className="container mx-auto px-4 text-center relative z-10">
           <h1 className="text-4xl md:text-5xl font-bold font-headline">{article.title}</h1>
           <div className="mt-4 flex items-center justify-center gap-4 text-muted-foreground">
             <div className="flex items-center gap-2">
@@ -76,7 +84,7 @@ export default function NewsArticlePage({ params }: Props) {
             </div>
             <div className="flex items-center gap-2">
               <Tag className="h-5 w-5" />
-              <Badge variant="secondary">Announcement</Badge>
+              <Badge variant="outline">Announcement</Badge>
             </div>
           </div>
         </div>
@@ -98,5 +106,3 @@ export default function NewsArticlePage({ params }: Props) {
     </div>
   );
 }
-
-    

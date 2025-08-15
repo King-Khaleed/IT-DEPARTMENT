@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import type { NewsItem } from '@/lib/data';
+import Image from 'next/image';
 
 export default function NewsPage() {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
@@ -47,6 +48,7 @@ export default function NewsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {Array.from({length: 3}).map((_, i) => (
                     <Card key={i} className="overflow-hidden flex flex-col">
+                        <Skeleton className="w-full h-48" />
                         <CardContent className="p-6 flex-grow flex flex-col">
                             <Skeleton className="h-4 w-1/2 mb-4"/>
                             <Skeleton className="h-6 w-full mb-2"/>
@@ -59,6 +61,18 @@ export default function NewsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {newsItems.map((item) => (
             <Card key={item.slug} className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
+              <Link href={`/news/${item.slug}`} className="block">
+                <div className="relative h-48 w-full">
+                  <Image
+                    src={item.image_url || '/images/news-placeholder.jpg'}
+                    alt={item.title}
+                    data-ai-hint="article news abstract"
+                    fill
+                    style={{objectFit: 'cover'}}
+                    className="w-full h-full"
+                  />
+                </div>
+              </Link>
               <CardContent className="p-6 flex-grow flex flex-col">
                 <div className="flex-grow">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
