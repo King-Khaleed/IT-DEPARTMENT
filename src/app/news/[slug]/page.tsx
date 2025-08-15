@@ -5,26 +5,27 @@ import { Calendar, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import type { NewsItem } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type Props = {
-  params: { slug: string };
-};
-
-export default function NewsArticlePage({ params }: Props) {
+export default function NewsArticlePage() {
+  const params = useParams();
+  const slug = params.slug as string;
+  
   const [article, setArticle] = useState<NewsItem | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!slug) return;
+    
     async function fetchArticle() {
       const { data, error } = await supabase
         .from('news_items')
         .select('*')
-        .eq('slug', params.slug)
+        .eq('slug', slug)
         .single();
       
       if (error || !data) {
@@ -37,7 +38,7 @@ export default function NewsArticlePage({ params }: Props) {
     }
 
     fetchArticle();
-  }, [params.slug]);
+  }, [slug]);
 
   if (loading) {
     return (
