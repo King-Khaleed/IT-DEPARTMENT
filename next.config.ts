@@ -17,14 +17,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
-      // This will be replaced with your new Supabase project URL
-      // Example:
-      // {
-      //   protocol: 'https',
-      //   hostname: 'your-project-ref.supabase.co',
-      //   port: '',
-      //   pathname: '/**',
-      // }
+      {
+        protocol: 'https',
+        hostname: 'xkvmtgeqyvpkhopnlrli.supabase.co',
+        port: '',
+        pathname: '/**',
+      }
     ],
   },
 };
