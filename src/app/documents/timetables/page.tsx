@@ -13,15 +13,32 @@ import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// Placeholder data
-const timetables = [
-    { id: 1, title: 'Fall 2023 - CS Undergraduate', date: '2023-08-15', version: 'Final', url: '#' },
-    { id: 2, title: 'Fall 2023 - IT Graduate', date: '2023-08-15', version: 'Final', url: '#' },
-];
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import type { Document } from "@/lib/data";
 
 export default function TimetablesPage() {
-  const loading = false; // Set to false to show placeholder data
+  const [timetables, setTimetables] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchTimetables() {
+        setLoading(true);
+        const { data, error } = await supabase
+            .from('documents')
+            .select('*')
+            .eq('type', 'timetable')
+            .order('date', { ascending: false });
+
+        if (error) {
+            console.error("Error fetching timetables:", error);
+        } else {
+            setTimetables(data);
+        }
+        setLoading(false);
+    }
+    fetchTimetables();
+  }, []);
 
   return (
     <div className="bg-background">
@@ -42,7 +59,7 @@ export default function TimetablesPage() {
           </CardHeader>
           <CardContent>
             {loading ? (
-                 <div className="space-y-2">
+                 <div className="space-y-2 p-4">
                     <Skeleton className="h-12 w-full" />
                     <Skeleton className="h-12 w-full" />
                 </div>
@@ -61,7 +78,7 @@ export default function TimetablesPage() {
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.title}</TableCell>
                       <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
-                      <TableCell>{item.version}</TableCell>
+                      <TableCell>{item.version || 'N/A'}</TableCell>
                       <TableCell className="text-right">
                         <Button asChild variant="ghost" size="icon">
                           <a href={item.url} target="_blank" rel="noopener noreferrer">

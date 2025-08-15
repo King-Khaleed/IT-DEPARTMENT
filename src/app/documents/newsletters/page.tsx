@@ -13,15 +13,33 @@ import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import type { Document } from "@/lib/data";
 
-// Placeholder data
-const newsletters = [
-    { id: 1, title: 'IT Insights - Q3 2023', date: '2023-09-30', version: '3.1', url: '#' },
-    { id: 2, title: 'Welcome Back Students - Q2 2023', date: '2023-07-05', version: '3.0', url: '#' },
-];
 
 export default function NewslettersPage() {
-  const loading = false; // Set to false to show placeholder data
+  const [newsletters, setNewsletters] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchNewsletters() {
+        setLoading(true);
+        const { data, error } = await supabase
+            .from('documents')
+            .select('*')
+            .eq('type', 'newsletter')
+            .order('date', { ascending: false });
+
+        if (error) {
+            console.error("Error fetching newsletters:", error);
+        } else {
+            setNewsletters(data);
+        }
+        setLoading(false);
+    }
+    fetchNewsletters();
+  }, []);
 
   return (
     <div className="bg-background">
@@ -42,7 +60,7 @@ export default function NewslettersPage() {
           </CardHeader>
           <CardContent>
             {loading ? (
-                <div className="space-y-2">
+                <div className="space-y-2 p-4">
                     <Skeleton className="h-12 w-full" />
                     <Skeleton className="h-12 w-full" />
                     <Skeleton className="h-12 w-full" />
