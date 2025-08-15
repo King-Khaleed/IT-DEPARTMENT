@@ -2,18 +2,18 @@
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Book, FileText, Settings, Newspaper, Image as ImageIcon } from "lucide-react";
+import { Book, FileText, Settings, Newspaper, Image as ImageIcon, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/authContext";
 
-// We will create these specialized components
 import { CourseManager } from "./CourseManager";
 import { NewsManager } from "./NewsManager";
 import { DocumentManager } from "./DocumentManager";
 import { GalleryManager } from "./GalleryManager";
+import { EnrollmentManager } from "./EnrollmentManager";
 
 export default function StaffDashboardPage() {
   const router = useRouter();
@@ -54,12 +54,12 @@ export default function StaffDashboardPage() {
                 <h2 className="text-3xl font-bold font-headline">Staff Dashboard</h2>
                 <p className="text-muted-foreground">Manage site content, courses, and users.</p>
             </div>
-            {/* <Button disabled><Settings className="mr-2"/>Manage Site Config</Button> */}
         </div>
       
       <Tabs defaultValue="courses">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="courses"><Book className="mr-2 h-4 w-4"/>Courses</TabsTrigger>
+          <TabsTrigger value="enrollments"><UserCheck className="mr-2 h-4 w-4"/>Enrollments</TabsTrigger>
           <TabsTrigger value="news"><Newspaper className="mr-2 h-4 w-4"/>News</TabsTrigger>
           <TabsTrigger value="documents"><FileText className="mr-2 h-4 w-4"/>Documents</TabsTrigger>
           <TabsTrigger value="gallery"><ImageIcon className="mr-2 h-4 w-4"/>Gallery</TabsTrigger>
@@ -67,6 +67,10 @@ export default function StaffDashboardPage() {
 
         <TabsContent value="courses" className="mt-4">
           <CourseManager />
+        </TabsContent>
+
+        <TabsContent value="enrollments" className="mt-4">
+          <EnrollmentManager />
         </TabsContent>
 
         <TabsContent value="news" className="mt-4">
