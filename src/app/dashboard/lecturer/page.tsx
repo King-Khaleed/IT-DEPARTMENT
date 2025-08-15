@@ -78,7 +78,7 @@ export default function LecturerDashboardPage() {
     const formData = new FormData(event.currentTarget);
     const title = formData.get("title") as string;
 
-    const filePath = `course-materials/${selectedCourseForUpload.id}/${Date.now()}-${materialFile.name}`;
+    const filePath = `public/${selectedCourseForUpload.id}/${Date.now()}-${materialFile.name}`;
     const { error: uploadError } = await supabase.storage.from('course-materials').upload(filePath, materialFile);
 
     if (uploadError) {

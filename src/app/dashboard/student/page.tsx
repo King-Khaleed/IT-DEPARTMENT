@@ -10,25 +10,66 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/lib/supabaseClient";
+import type { Course, CourseMaterial } from "@/lib/data";
 
-// Placeholder data
-const enrolledCourses = [
-    { id: 1, code: 'CS101', title: 'Introduction to Programming', credits: 3, lecturer: 'Dr. Alan Turing', description: 'A foundational course on the principles of programming using Python.', materials: [{ id: 1, title: 'Syllabus.pdf', url: '#' }] },
-    { id: 2, code: 'IT350', title: 'Database Systems', credits: 3, lecturer: 'Dr. Ada Lovelace', description: 'Covers the design, implementation, and management of relational database systems and SQL.', materials: [{ id: 2, title: 'Lecture 1 - Intro.pdf', url: '#' }, { id: 3, title: 'ERD Assignment.pdf', url: '#' }] },
-];
-
+type EnrolledCourse = Course & {
+    profiles: { full_name: string } | null;
+    course_materials: CourseMaterial[];
+}
 
 export default function StudentDashboardPage() {
   const { profile, loading: authLoading, user } = useAuth();
   const router = useRouter();
   const [loadingData, setLoadingData] = useState(true);
+  const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourse[]>([]);
 
   useEffect(() => {
-    if (!authLoading && (!user || profile?.role !== 'student')) {
-      router.push('/dashboard');
-    } else if (!authLoading && user) {
-        // In a real app, you would fetch student-specific data here
+    async function fetchStudentData() {
+        if (!user) return;
+        setLoadingData(true);
+
+        // 1. Get the course IDs the student is enrolled in
+        const { data: enrollmentData, error: enrollmentError } = await supabase
+            .from('student_enrollments')
+            .select('course_id')
+            .eq('student_id', user.id);
+
+        if (enrollmentError) {
+            console.error("Error fetching enrollments:", enrollmentError);
+            setLoadingData(false);
+            return;
+        }
+
+        const courseIds = enrollmentData.map(e => e.course_id);
+
+        if (courseIds.length === 0) {
+            setEnrolledCourses([]);
+            setLoadingData(false);
+            return;
+        }
+
+        // 2. Fetch the details for those courses, including lecturer name and materials
+        const { data: courseData, error: courseError } = await supabase
+            .from('courses')
+            .select('*, profiles(full_name), course_materials(*)')
+            .in('id', courseIds);
+
+        if (courseError) {
+            console.error("Error fetching enrolled courses:", courseError);
+        } else {
+            setEnrolledCourses(courseData as EnrolledCourse[]);
+        }
+
         setLoadingData(false);
+    }
+      
+    if (!authLoading) {
+        if (!user || profile?.role !== 'student') {
+            router.push('/dashboard');
+        } else {
+            fetchStudentData();
+        }
     }
   }, [profile, authLoading, user, router]);
 
@@ -54,7 +95,6 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       <h2 className="text-3xl font-bold font-headline">Welcome, {profile.full_name}!</h2>
-      <p className="text-muted-foreground">This is a placeholder UI. Backend functionality needs to be implemented.</p>
       
       <Card>
         <CardHeader>
@@ -76,26 +116,28 @@ export default function StudentDashboardPage() {
                         <p>{course.code} - {course.title}</p>
                         <div className="flex items-center gap-4 text-sm font-normal text-muted-foreground mt-1">
                           <span>{course.credits} Credits</span>
-                            <>
-                            <span className="text-xs">&bull;</span>
-                            <div className="flex items-center gap-1.5">
-                                <User className="h-3.5 w-3.5" />
-                                <span>{course.lecturer}</span>
-                            </div>
-                            </>
+                            {course.profiles?.full_name && (
+                                <>
+                                <span className="text-xs">&bull;</span>
+                                <div className="flex items-center gap-1.5">
+                                    <User className="h-3.5 w-3.5" />
+                                    <span>{course.profiles.full_name}</span>
+                                </div>
+                                </>
+                            )}
                         </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
                     <p className="mb-4 text-muted-foreground">{course.description}</p>
                     <h4 className="font-semibold mb-2 text-md">Course Materials</h4>
-                    {course.materials && course.materials.length > 0 ? (
+                    {course.course_materials && course.course_materials.length > 0 ? (
                       <ul className="space-y-2">
-                        {course.materials.map(material => (
+                        {course.course_materials.map(material => (
                            <li key={material.id} className="flex items-center justify-between p-3 rounded-md bg-secondary border">
                              <span className="font-medium">{material.title}</span>
                              <Button asChild variant="outline" size="sm">
-                               <Link href={material.url} target="_blank" rel="noopener noreferrer">
+                               <Link href={material.file_url} target="_blank" rel="noopener noreferrer">
                                  <Download className="mr-2 h-4 w-4" />
                                  Download
                                </Link>

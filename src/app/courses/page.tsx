@@ -9,17 +9,33 @@ import {
 } from "@/components/ui/accordion"
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-
-// Placeholder data
-const courses = [
-  { slug: 'intro-to-programming', code: 'CS101', credits: 3, title: 'Introduction to Programming', description: 'A foundational course on the principles of programming using Python. No prior experience required.' },
-  { slug: 'data-structures', code: 'CS201', credits: 3, title: 'Data Structures', description: 'An in-depth study of fundamental data structures, including lists, stacks, queues, trees, and graphs.' },
-  { slug: 'database-systems', code: 'IT350', credits: 3, title: 'Database Systems', description: 'Covers the design, implementation, and management of relational database systems and SQL.' },
-  { slug: 'network-security', code: 'IT440', credits: 3, title: 'Network Security', description: 'Explore the principles of network security, including cryptography, firewalls, and intrusion detection systems.' },
-];
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabaseClient';
+import type { Course } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function CoursesPage() {
-  const loading = false; // Set to false to show placeholder data
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchCourses() {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .order('code', { ascending: true });
+
+      if (error) {
+        console.error("Error fetching courses:", error);
+      } else {
+        setCourses(data);
+      }
+      setLoading(false);
+    }
+    fetchCourses();
+  }, []);
+
 
   return (
     <div className="bg-background">
@@ -34,7 +50,11 @@ export default function CoursesPage() {
 
       <main className="container mx-auto px-4 py-16">
         {loading ? (
-          <p>Loading courses...</p>
+          <div className="space-y-8">
+            {Array.from({length: 4}).map((_, i) => (
+                <Card key={i}><CardContent className="p-6"><Skeleton className="h-24 w-full"/></CardContent></Card>
+            ))}
+          </div>
         ) : courses.length > 0 ? (
         <div className="space-y-8">
           {courses.map((course) => (

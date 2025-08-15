@@ -102,7 +102,7 @@ export default function Home() {
                 <div className="md:w-1/3 relative min-h-[300px]">
                     {loading ? <Skeleton className="w-full h-full"/> :
                         <Image
-                            src="/images/hod-portrait.jpg"
+                            src="/images/hod-portrait.jpeg"
                             data-ai-hint="professional headshot"
                             alt="Head of Department"
                             fill
