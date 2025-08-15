@@ -3,32 +3,33 @@
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { Course, CourseMaterial } from '@/lib/data';
 import { supabase } from '@/lib/supabaseClient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Download, FileText } from 'lucide-react';
 
-type Props = {
-  params: { slug: string };
-};
-
 type CourseWithMaterials = Course & {
     course_materials: CourseMaterial[]
 }
 
-export default function CourseDetailPage({ params }: Props) {
+export default function CourseDetailPage() {
+  const params = useParams();
+  const slug = params.slug as string;
+
   const [course, setCourse] = useState<CourseWithMaterials | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!slug) return;
+
     async function fetchCourse() {
       setLoading(true);
       const { data, error } = await supabase
         .from('courses')
         .select('*, course_materials(*)')
-        .eq('slug', params.slug)
+        .eq('slug', slug)
         .single();
       
       if (error || !data) {
@@ -41,7 +42,7 @@ export default function CourseDetailPage({ params }: Props) {
       }
     }
     fetchCourse();
-  }, [params.slug]);
+  }, [slug]);
 
 
   if (loading) {
